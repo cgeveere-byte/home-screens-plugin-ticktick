@@ -4,7 +4,7 @@ import { StickyNote } from 'lucide-react';
 import { hostFrameStyle } from './host-style';
 
 const { pluginFetch } = window.__HS_SDK__ || {};
-const VERSION = '1.0.40';
+const VERSION = '1.0.41';
 
 function formatRelative(iso, now) {
   if (!iso || !now) return null;
@@ -1171,10 +1171,16 @@ export default function TickTickList({ config = {}, style = {} }) {
             const resolved = stickyImages[note.id] || [];
             const items = Array.isArray(note.items) ? note.items.map((it) => it.title).filter(Boolean) : [];
             const hasBody = blocks.some((b) => (b.type === 'text' ? b.text.trim() : true)) || items.length;
+            const isTask = note.kind !== 'NOTE' && (note.status != null || note.projectId);
             return (
               <>
                 {stickyShowTitle && (
                   <div style={{ fontWeight: 700, fontSize: '1.15em', marginBottom: hasBody ? 8 : 0, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                    {isTask && (
+                      <span style={{ width: 16, height: 16, border: '1.5px solid currentColor', borderRadius: 3, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 11 }}>
+                        {isCompleted(note) ? '✓' : ''}
+                      </span>
+                    )}
                     {note.title || '(untitled)'}
                   </div>
                 )}
