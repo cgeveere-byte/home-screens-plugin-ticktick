@@ -23,7 +23,7 @@ const StickyNoteIcon = ({ size = 12, style = {} }) => (
 );
 
 const { pluginFetch } = window.__HS_SDK__ || {};
-const VERSION = '1.0.38b';
+const VERSION = '1.0.38.1b';
 
 function formatRelative(iso, now) {
   if (!iso || !now) return null;
@@ -807,7 +807,11 @@ export default function TickTickList({ config = {}, style = {} }) {
     const base = Number(kanbanScrollSpeed) || 0;
     if (base <= 0 && Object.keys(speeds).length === 0) return;
     const dirs = {};
-    const timer = setInterval(() => {
+    let raf = 0;
+    let last = performance.now();
+    const tick = (nowTs) => {
+      const dt = Math.min(50, nowTs - last) / 1000; // cap to avoid jumps
+      last = nowTs;
       Object.entries(kanbanRefs.current).forEach(([id, el]) => {
         if (!el) return;
         const name = (el.dataset.name || '').toLowerCase();
@@ -816,12 +820,14 @@ export default function TickTickList({ config = {}, style = {} }) {
         const max = el.scrollHeight - el.clientHeight;
         if (max <= 4) return;
         if (dirs[id] == null) dirs[id] = 1;
-        el.scrollTop += dirs[id] * (speed / 10);
-        if (el.scrollTop >= max) dirs[id] = -1;
-        if (el.scrollTop <= 0) dirs[id] = 1;
+        el.scrollTop += dirs[id] * speed * dt;
+        if (el.scrollTop >= max - 0.5) dirs[id] = -1;
+        if (el.scrollTop <= 0.5) dirs[id] = 1;
       });
-    }, 100);
-    return () => clearInterval(timer);
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
   }, [viewMode, kanbanScrollSpeed, kanbanScrollSpeeds, columns]);
 
   const stickyNotes = viewMode === 'sticky' ? tasks : [];
