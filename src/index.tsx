@@ -23,7 +23,7 @@ const StickyNoteIcon = ({ size = 12, style = {} }) => (
 );
 
 const { pluginFetch } = window.__HS_SDK__ || {};
-const VERSION = '1.0.41b';
+const VERSION = '1.0.40.1b';
 
 function formatRelative(iso, now) {
   if (!iso || !now) return null;
