@@ -193,10 +193,11 @@ function stablePaletteIndexes(tasks) {
 
 
 function isJunkStickyText(raw) {
-  const t = String(raw || '').trim();
+  const t = String(raw || '').replace(/\s+/g, ' ').trim();
   if (!t) return true;
   if (/^[0oO]$/.test(t)) return true;
-  if (t.length === 1 && !/[a-zA-Z]/.test(t)) return true;
+  if (/^\d+$/.test(t)) return true;          // pure digits
+  if (t.length === 1) return true;           // any single character
   return false;
 }
 
