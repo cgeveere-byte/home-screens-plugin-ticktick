@@ -4,7 +4,7 @@ import { StickyNote } from 'lucide-react';
 import { hostFrameStyle } from './host-style';
 
 const { pluginFetch } = window.__HS_SDK__ || {};
-const VERSION = '1.0.33';
+const VERSION = '1.0.34';
 
 function formatRelative(iso, now) {
   if (!iso || !now) return null;
@@ -866,7 +866,7 @@ export default function TickTickList({ config = {}, style = {} }) {
   });
 
   const renderTask = (t, index = 0) => {
-    const dueIso = t.dueDate || t.startDate;
+    const hasNote = !!(String(t.content || t.desc || '').trim());
     const due = showDue ? formatDate(dueIso) : null;
     const relative = showDue ? formatRelative(dueIso, now) : null;
     const sameDay = relative === 'Today';
@@ -946,7 +946,10 @@ export default function TickTickList({ config = {}, style = {} }) {
           />
         )}
         <span style={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere' }}>
-          {t.title || '(untitled)'}
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+            {hasNote && viewMode !== 'sticky' && <StickyNote size={12} style={{ opacity: 0.55, flexShrink: 0 }} />}
+            {t.title || '(untitled)'}
+          </span>
           {Array.isArray(t._children) && t._children.length > 0 && (
             <div style={{ marginTop: 4, paddingLeft: 14, borderLeft: '2px solid rgba(255,255,255,0.12)' }}>
               {t._children.map((child) => (
@@ -1112,10 +1115,14 @@ export default function TickTickList({ config = {}, style = {} }) {
             return (
               <>
                 {stickyShowTitle && (
-                  <div style={{ fontWeight: 700, fontSize: '1.15em', marginBottom: hasBody ? 8 : 0 }}>
+                  <div style={{ fontWeight: 700, fontSize: '1.15em', marginBottom: hasBody ? 8 : 0, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
                     {note.title || '(untitled)'}
                   </div>
                 )}
+                {hasBody && (
+                  <div style={{ display: 'flex', alignItems: 'flex-start', gap: 6, width: '100%' }}>
+                    <StickyNote size={14} style={{ opacity: 0.5, flexShrink: 0, marginTop: 2 }} />
+                    <div style={{ flex: 1, minWidth: 0 }}>
                 {blocks.map((block, i) => {
                   if (block.type === 'text') {
                     if (!block.text) return null;
@@ -1144,6 +1151,9 @@ export default function TickTickList({ config = {}, style = {} }) {
                 {items.length > 0 && (
                   <div style={{ marginTop: 8, opacity: 0.85 }}>
                     {items.map((it, i) => <div key={i}>• {it}</div>)}
+                  </div>
+                )}
+                    </div>
                   </div>
                 )}
               </>
