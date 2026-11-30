@@ -4,7 +4,7 @@ import { StickyNote } from 'lucide-react';
 import { hostFrameStyle } from './host-style';
 
 const { pluginFetch } = window.__HS_SDK__ || {};
-const VERSION = '1.0.41';
+const VERSION = '1.0.42';
 
 function formatRelative(iso, now) {
   if (!iso || !now) return null;
@@ -37,6 +37,16 @@ function formatLiveCountdown(iso, now) {
   const m = Math.floor((diff % 3600000) / 60000);
   const s = Math.floor((diff % 60000) / 1000);
   return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+}
+
+function colorFromNote(text) {
+  const m = String(text || '').match(/COLOR:\\?\[\\?\[([^\]]+)\\?\]\\?\]|COLOR:\[([^\]]+)\]/i);
+  if (!m) return null;
+  const raw = (m[1] || m[2] || '').trim();
+  if (!raw) return null;
+  if (raw.startsWith('#')) return raw;
+  const named = { blue: '#93c5fd', red: '#fca5a5', green: '#86efac', yellow: '#fde047', orange: '#fdba74', purple: '#c4b5fd', pink: '#f9a8d4', teal: '#5eead4', gray: '#d1d5db' };
+  return named[raw.toLowerCase()] || raw;
 }
 
 function formatDate(iso) {
@@ -1140,12 +1150,16 @@ export default function TickTickList({ config = {}, style = {} }) {
         <div style={{ opacity: 0.6 }}>Loading…</div>
       )}
 
-      {viewMode === 'sticky' ? (
+      {viewMode === 'sticky' ? (() => {
+        const note = stickyNotes[stickyIndex] || stickyNotes[0];
+        const body = note ? (note.content || note.desc || '') : '';
+        const noteColor = colorFromNote(body) || stickyColor || '#fef08a';
+        return (
         <div
           style={{
             flex: 1,
             minHeight: 0,
-            background: stickyColor || '#fef08a',
+            background: noteColor,
             color: stickyTextColor || '#1c1917',
             borderRadius: 8,
             padding: '16px 18px',
@@ -1246,7 +1260,8 @@ export default function TickTickList({ config = {}, style = {} }) {
             {lastSynced && <span>Synced {formatTime(lastSynced)}</span>}
           </div>
         </div>
-      ) : viewMode === 'timeline' ? (
+        );
+      })() : viewMode === 'timeline' ? (
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden', minHeight: 0 }}>
           {untimed.length > 0 && (
             <div style={{ marginBottom: 8, paddingBottom: 6, borderBottom: '1px solid rgba(255,255,255,0.08)', flexShrink: 0 }}>
