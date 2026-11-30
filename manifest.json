@@ -1,7 +1,7 @@
 {
   "id": "ticktick",
   "name": "TickTick",
-  "version": "1.0.45",
+  "version": "1.0.46",
   "description": "Show a TickTick list or project with empty checkboxes. Place multiple instances for different lists.",
   "author": "You",
   "license": "MIT",
@@ -38,13 +38,7 @@
     "stickyColor": "#fef08a",
     "stickyTextColor": "#1c1917",
     "stickyFontSize": 1.1,
-    "stickyRotatingPalette": false,
-    "kanbanSort": "none",
-    "kanbanSort": "none",
-    "kanbanSorts": "",
-    "kanbanScrollSpeed": 0,
-    "morningRoutineTime": "",
-    "morningRoutineName": "Morning routine"
+    "stickyShowTitle": true
   },
   "defaultSize": {
     "w": 360,
@@ -131,52 +125,6 @@
         "default": 30,
         "minimum": 1,
         "maximum": 100
-      },
-      "kanbanSort": {
-        "type": "string",
-        "title": "Kanban sort",
-        "description": "Default sort for every column: none, alpha, created, priority, due.",
-        "enum": ["none", "alpha", "created", "priority", "due"],
-        "default": "none",
-        "ui:showWhen": { "field": "viewMode", "equals": "kanban" }
-      },
-      "kanbanScrollSpeed": {
-        "type": "number",
-        "title": "Kanban auto-scroll speed",
-        "description": "Pixels per second for every column. 0 turns it off. Scrolls down, then back up.",
-        "default": 0,
-        "minimum": 0,
-        "maximum": 200,
-        "ui:showWhen": { "field": "viewMode", "equals": "kanban" }
-      },
-      "kanbanScrollSpeeds": {
-        "type": "string",
-        "title": "Per-column scroll speed",
-        "description": "One per line: Column Name: speed. Overrides the default for that column.",
-        "default": "",
-        "ui:widget": "textarea",
-        "ui:showWhen": { "field": "viewMode", "equals": "kanban" }
-      },
-      "kanbanSorts": {
-        "type": "string",
-        "title": "Per-column sort",
-        "description": "One per line: Column Name: mode. Overrides the default. Modes: alpha, created, priority, due.",
-        "default": "",
-        "ui:widget": "textarea",
-        "ui:showWhen": { "field": "viewMode", "equals": "kanban" }
-      },
-      "morningRoutineTime": {
-        "type": "string",
-        "title": "Morning routine time",
-        "description": "HH:MM. After 2am, if nothing is timeblocked until this time, the timeline shows the morning routine as upcoming.",
-        "default": "",
-        "ui:showWhen": { "field": "viewMode", "equals": "timeline" }
-      },
-      "morningRoutineName": {
-        "type": "string",
-        "title": "Morning routine name",
-        "default": "Morning routine",
-        "ui:showWhen": { "field": "viewMode", "equals": "timeline" }
       },
       "showDue": {
         "type": "boolean",
@@ -265,13 +213,6 @@
         "title": "Show checkboxes on timeline",
         "description": "Show a checkbox on timeline events. Completed events stay visible, greyed out, and checked. If this is off, completed events are still greyed out but not removed.",
         "default": false
-      },
-      "stickyRotatingPalette": {
-        "type": "boolean",
-        "title": "Rotating palette for sticky notes",
-        "description": "Each note gets a stable color from the same 7-color palette used by timeblocks. A COLOR tag still wins.",
-        "default": false,
-        "ui:showWhen": { "field": "viewMode", "equals": "sticky" }
       },
       "stickyDefaultDuration": {
         "type": "number",

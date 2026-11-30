@@ -23,7 +23,7 @@ const StickyNoteIcon = ({ size = 12, style = {} }) => (
 );
 
 const { pluginFetch } = window.__HS_SDK__ || {};
-const VERSION = '1.0.45';
+const VERSION = '1.0.46';
 
 function formatRelative(iso, now) {
   if (!iso || !now) return null;
@@ -58,21 +58,11 @@ function formatLiveCountdown(iso, now) {
   return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
 }
 
-function colorFromNote(text) {
-  const m = String(text || '').match(/COLOR:\\?\[\\?\[([^\]]+)\\?\]\\?\]|COLOR:\[([^\]]+)\]/i);
-  if (!m) return null;
-  const raw = (m[1] || m[2] || '').trim();
-  if (!raw) return null;
-  if (raw.startsWith('#')) return raw;
-  const named = { blue: '#93c5fd', red: '#fca5a5', green: '#86efac', yellow: '#fde047', orange: '#fdba74', purple: '#c4b5fd', pink: '#f9a8d4', teal: '#5eead4', gray: '#d1d5db' };
-  return named[raw.toLowerCase()] || raw;
-}
-
 function formatDate(iso) {
   if (!iso) return null;
   try {
     const d = new Date(iso);
-    return `${d.getMonth() + 1}/${d.getDate()}`;
+    return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
   } catch {
     return null;
   }
@@ -386,26 +376,6 @@ function isCompleted(task) {
   return s === 2 || s === 1;
 }
 
-function sortTasks(list, mode) {
-  const arr = [...list];
-  const m = String(mode || 'none').toLowerCase();
-  if (m === 'alpha' || m === 'alphabetical') arr.sort((a, b) => String(a.title || '').localeCompare(String(b.title || '')));
-  else if (m === 'created') arr.sort((a, b) => String(b.createdTime || b.created || '').localeCompare(String(a.createdTime || a.created || '')));
-  else if (m === 'priority') arr.sort((a, b) => (b.priority || 0) - (a.priority || 0));
-  else if (m === 'due') arr.sort((a, b) => String(a.dueDate || a.startDate || '9999').localeCompare(String(b.dueDate || b.startDate || '9999')));
-  return arr;
-}
-
-function parseColumnMap(raw) {
-  const map = {};
-  String(raw || '').split('\n').map((s) => s.trim()).filter(Boolean).forEach((line) => {
-    const idx = line.indexOf(':');
-    if (idx <= 0) return;
-    map[line.slice(0, idx).trim().toLowerCase()] = line.slice(idx + 1).trim();
-  });
-  return map;
-}
-
 function buildQrUrl(projectId, tagFilter, idList) {
   if (projectId && projectId.trim().toLowerCase() !== 'all' && idList.length === 0) {
     return `https://ticktick.com/#p/${encodeURIComponent(projectId.trim())}/tasks`;
@@ -447,13 +417,6 @@ export default function TickTickList({ config = {}, style = {} }) {
     stickyTextColor = '#1c1917',
     stickyFontSize = 1.1,
     stickyShowTitle = true,
-    stickyRotatingPalette = false,
-    kanbanSort = 'none',
-    kanbanSorts = '',
-    kanbanScrollSpeed = 0,
-    kanbanScrollSpeeds = '',
-    morningRoutineTime = '',
-    morningRoutineName = 'Morning routine',
   } = config;
 
   const dataKey = cacheKey({ viewMode, projectId, tagFilter, projectIds, stickyTaskIds, showCompleted, hideOverdue });
@@ -471,8 +434,7 @@ export default function TickTickList({ config = {}, style = {} }) {
   const tagFilterParsed = parseTagFilter(tagFilter);
   const stickyIdFilter = parseTagFilter(stickyTaskIds);
   const stickyDurationMap = parseStickyDurations(stickyDurations);
-  const [stickyStarted, setStickyStarted] = useState(Date.now());
-  useEffect(() => { setStickyStarted(Date.now()); }, [stickyIndex]);
+  const [stickyIndex, setStickyIndex] = useState(0);
   const stickyPosRestored = useRef(false);
   const stickyPosKey = CACHE_PREFIX + 'sticky-pos:' + String(stickyTaskIds || '');
   const [stickyImages, setStickyImages] = useState(boot.images || {});
@@ -809,29 +771,10 @@ export default function TickTickList({ config = {}, style = {} }) {
     return () => clearInterval(interval);
   }, [dataKey, maxItems]);
 
-  const kanbanRefs = useRef({});
   useEffect(() => {
-    if (viewMode !== 'kanban') return;
-    const speeds = parseColumnMap(kanbanScrollSpeeds);
-    const base = Number(kanbanScrollSpeed) || 0;
-    if (base <= 0 && Object.keys(speeds).length === 0) return;
-    const dirs = {};
-    const timer = setInterval(() => {
-      Object.entries(kanbanRefs.current).forEach(([id, el]) => {
-        if (!el) return;
-        const name = (el.dataset.name || '').toLowerCase();
-        const speed = Number(speeds[name] || base) || 0;
-        if (speed <= 0) return;
-        const max = el.scrollHeight - el.clientHeight;
-        if (max <= 4) return;
-        if (dirs[id] == null) dirs[id] = 1;
-        el.scrollTop += dirs[id] * (speed / 10);
-        if (el.scrollTop >= max) dirs[id] = -1;
-        if (el.scrollTop <= 0) dirs[id] = 1;
-      });
-    }, 100);
-    return () => clearInterval(timer);
-  }, [viewMode, kanbanScrollSpeed, kanbanScrollSpeeds, columns]);
+    const t = setInterval(() => setNow(new Date()), 1000);
+    return () => clearInterval(t);
+  }, []);
 
   const stickyNotes = viewMode === 'sticky' ? tasks : [];
   useEffect(() => {
@@ -1110,21 +1053,7 @@ export default function TickTickList({ config = {}, style = {} }) {
     return taskDay.getTime() === today.getTime();
   });
 
-  const morningBlock = (() => {
-    if (!morningRoutineTime || viewMode !== 'timeline') return null;
-    const [hh, mm] = String(morningRoutineTime).split(':').map(Number);
-    if (Number.isNaN(hh)) return null;
-    const hour = now.getHours();
-    if (hour < 2 || hour >= hh) return null;
-    const start = new Date(now);
-    start.setHours(hh, mm || 0, 0, 0);
-    const hasBlockBefore = timedTasks.some((t) => {
-      const s = new Date(t.startDate);
-      return s > now && s < start;
-    });
-    if (hasBlockBefore) return null;
-    return { start, name: morningRoutineName || 'Morning routine' };
-  })();
+  const colorList = projectColors.split(',').map((s) => s.trim()).filter(Boolean);
   const defaultPalette = ['#60a5fa', '#f59e0b', '#ef4444', '#10b981', '#a78bfa', '#ec4899'];
   const projectColorMap = {};
   idList.forEach((id, i) => {
@@ -1172,16 +1101,12 @@ export default function TickTickList({ config = {}, style = {} }) {
         <div style={{ opacity: 0.6 }}>Loading…</div>
       )}
 
-      {viewMode === 'sticky' ? (() => {
-        const note = stickyNotes[stickyIndex] || stickyNotes[0];
-        const body = note ? (note.content || note.desc || '') : '';
-        const noteColor = colorFromNote(body) || (stickyRotatingPalette && note ? ROTATING_PALETTE[paletteIndexFor(note.id)] : null) || stickyColor || '#fef08a';
-        return (
+      {viewMode === 'sticky' ? (
         <div
           style={{
             flex: 1,
             minHeight: 0,
-            background: noteColor,
+            background: stickyColor || '#fef08a',
             color: stickyTextColor || '#1c1917',
             borderRadius: 8,
             padding: '16px 18px',
@@ -1207,16 +1132,10 @@ export default function TickTickList({ config = {}, style = {} }) {
             const resolved = stickyImages[note.id] || [];
             const items = Array.isArray(note.items) ? note.items.map((it) => it.title).filter(Boolean) : [];
             const hasBody = blocks.some((b) => (b.type === 'text' ? b.text.trim() : true)) || items.length;
-            const isTask = note.kind !== 'NOTE' && (note.status != null || note.projectId);
             return (
               <>
                 {stickyShowTitle && (
                   <div style={{ fontWeight: 700, fontSize: '1.15em', marginBottom: hasBody ? 8 : 0, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                    {isTask && (
-                      <span style={{ width: 16, height: 16, border: '1.5px solid currentColor', borderRadius: 3, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 11 }}>
-                        {isCompleted(note) ? '✓' : ''}
-                      </span>
-                    )}
                     {note.title || '(untitled)'}
                   </div>
                 )}
@@ -1281,23 +1200,12 @@ export default function TickTickList({ config = {}, style = {} }) {
             {stickyNotes.length > 1 && <span>{stickyIndex + 1}/{stickyNotes.length}</span>}
             {lastSynced && <span>Synced {formatTime(lastSynced)}</span>}
           </div>
-          {stickyNotes.length > 1 && (() => {
-            const duration = stickyDurationFor(note, stickyDurationMap, Number(stickyDefaultDuration) || 8) * 1000;
-            const elapsed = now.getTime() - stickyStarted;
-            const pct = Math.max(0, Math.min(100, (1 - elapsed / duration) * 100));
-            return (
-              <div style={{ position: 'absolute', left: '15%', right: '15%', bottom: 22, height: 3, background: 'rgba(0,0,0,0.15)', borderRadius: 2, overflow: 'hidden' }}>
-                <div style={{ width: `${pct}%`, height: '100%', background: 'rgba(0,0,0,0.45)', transition: 'width 0.3s linear' }} />
-              </div>
-            );
-          })()}
         </div>
-        );
-      })() : viewMode === 'timeline' ? (
+      ) : viewMode === 'timeline' ? (
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden', minHeight: 0 }}>
           {untimed.length > 0 && (
             <div style={{ marginBottom: 8, paddingBottom: 6, borderBottom: '1px solid rgba(255,255,255,0.08)', flexShrink: 0 }}>
-              <div style={{ fontSize: '0.75em', opacity: 0.6, marginBottom: 4 }}>Needs timeblocking today</div>
+              <div style={{ fontSize: '0.75em', opacity: 0.6, marginBottom: 4 }}>No time</div>
               {untimed.map(renderTask)}
             </div>
           )}
@@ -1356,31 +1264,6 @@ export default function TickTickList({ config = {}, style = {} }) {
                 return lines;
               })()}
 
-              {morningBlock && (() => {
-                const sMin = (morningBlock.start - windowStart) / 60000;
-                const top = sMin * pxPerMin;
-                if (top < -20 || top > totalHeight) return null;
-                return (
-                  <div
-                    style={{
-                      position: 'absolute',
-                      top,
-                      left: timelineGutter,
-                      right: 8,
-                      height: 36,
-                      background: 'rgba(253,224,71,0.15)',
-                      borderLeft: '3px dashed #fde047',
-                      borderRadius: 4,
-                      fontSize: '0.8em',
-                      padding: '4px 6px',
-                      opacity: 0.85,
-                    }}
-                  >
-                    {morningBlock.name}
-                  </div>
-                );
-              })()}
-
               {(() => {
                 const paletteIndexes = useRotatingPalette ? stablePaletteIndexes(timedTasks) : {};
                 return timedTasks.map((t) => {
@@ -1402,20 +1285,6 @@ export default function TickTickList({ config = {}, style = {} }) {
                 const completed = isCompleted(t);
                 const titleText = t.title || '(untitled)';
                 const timeStr = `${formatTimeOnly(t.startDate)}${t.dueDate && t.dueDate !== t.startDate ? `–${formatTimeOnly(t.dueDate)}` : ''}`;
-                const started = start <= now && end > now;
-                const isNext = !started && start > now && timedTasks.every((o) => {
-                  if (o.id === t.id) return true;
-                  const os = new Date(o.startDate);
-                  return os <= now || os >= start;
-                });
-                let remain = '';
-                if (started) {
-                  const left = Math.max(0, Math.round((end - now) / 60000));
-                  remain = left < 60 ? `${left}m left` : `${Math.floor(left / 60)}h ${left % 60}m left`;
-                } else if (isNext) {
-                  const until = Math.max(0, Math.round((start - now) / 60000));
-                  remain = until < 60 ? `in ${until}m` : `in ${Math.floor(until / 60)}h ${until % 60}m`;
-                }
                 const shortBlock = height < 44;
                 const longTitle = titleText.length > 22;
                 const timeOnSameLine = shortBlock || !longTitle;
@@ -1496,13 +1365,13 @@ export default function TickTickList({ config = {}, style = {} }) {
                       </div>
                       {timeOnSameLine && (
                         <div style={{ marginLeft: 'auto', opacity: 0.75, fontSize: '0.85em', whiteSpace: 'nowrap', flexShrink: 0 }}>
-                          {timeStr}{remain && <span style={{ marginLeft: 4, opacity: 0.9 }}>{remain}</span>}
+                          {timeStr}
                         </div>
                       )}
                     </div>
                     {!timeOnSameLine && (
                       <div style={{ alignSelf: 'flex-end', opacity: 0.75, fontSize: '0.85em', whiteSpace: 'nowrap', marginTop: 1 }}>
-                        {timeStr}{remain && <span style={{ marginLeft: 4, opacity: 0.9 }}>{remain}</span>}
+                        {timeStr}
                       </div>
                     )}
                     </div>
@@ -1545,15 +1414,9 @@ export default function TickTickList({ config = {}, style = {} }) {
         </div>
       ) : viewMode === 'kanban' && columns.length > 0 && !isAllProjects ? (
         <div style={{ flex: 1, display: 'flex', gap: 12, overflow: 'auto', paddingBottom: 4 }}>
-          {columns.map((col) => {
-            const colSorts = parseColumnMap(kanbanSorts);
-            const mode = colSorts[String(col.name || '').toLowerCase()] || kanbanSort;
-            const colTasks = sortTasks(tasksByColumn[col.id] || [], mode);
-            return (
+          {columns.map((col) => (
             <div
               key={col.id}
-              ref={(el) => { kanbanRefs.current[col.id] = el; }}
-              data-name={col.name}
               style={{
                 minWidth: 180,
                 maxWidth: 260,
@@ -1564,20 +1427,17 @@ export default function TickTickList({ config = {}, style = {} }) {
                 display: 'flex',
                 flexDirection: 'column',
                 gap: 4,
-                maxHeight: '100%',
-                overflow: 'auto',
               }}
             >
               <div style={{ fontWeight: 600, fontSize: '0.85em', opacity: 0.8, marginBottom: 4 }}>
                 {col.name}
               </div>
-              {colTasks.map(renderTask)}
-              {colTasks.length === 0 && (
+              {(tasksByColumn[col.id] || []).map(renderTask)}
+              {(tasksByColumn[col.id] || []).length === 0 && (
                 <div style={{ opacity: 0.4, fontSize: '0.8em' }}>Empty</div>
               )}
             </div>
-            );
-          })}
+          ))}
           {unassigned.length > 0 && (
             <div
               style={{
