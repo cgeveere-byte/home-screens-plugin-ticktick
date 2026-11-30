@@ -4,7 +4,40 @@ import { StickyNote } from 'lucide-react';
 import { hostFrameStyle } from './host-style';
 
 const { pluginFetch } = window.__HS_SDK__ || {};
-const VERSION = '1.0.32';
+const VERSION = '1.0.33';
+
+function formatRelative(iso, now) {
+  if (!iso || !now) return null;
+  const target = new Date(iso);
+  if (Number.isNaN(target.getTime())) return null;
+  const startOf = (d) => { const x = new Date(d); x.setHours(0, 0, 0, 0); return x; };
+  const dayDiff = Math.round((startOf(target) - startOf(now)) / 86400000);
+  if (dayDiff === 0) return 'Today';
+  if (dayDiff < 0) {
+    const past = Math.abs(dayDiff);
+    if (past < 7) return past === 1 ? '1 day ago' : `${past} days ago`;
+    if (past < 30) { const w = Math.floor(past / 7); const d = past % 7; return d ? `${w}w, ${d}d ago` : `${w}w ago`; }
+    if (past < 365) { const m = Math.floor(past / 30); const d = past % 30; return d ? `${m}m, ${d}d ago` : `${m}m ago`; }
+    const y = Math.floor(past / 365); const rem = past % 365; const m = Math.floor(rem / 30); const d = rem % 30;
+    return [y && `${y}y`, m && `${m}m`, d && `${d}d`].filter(Boolean).join(', ') + ' ago';
+  }
+  if (dayDiff < 7) return dayDiff === 1 ? 'In 1 day' : `In ${dayDiff} days`;
+  if (dayDiff < 30) { const w = Math.floor(dayDiff / 7); const d = dayDiff % 7; return d ? `${w}w, ${d}d` : `${w}w`; }
+  if (dayDiff < 365) { const m = Math.floor(dayDiff / 30); const d = dayDiff % 30; return d ? `${m}m, ${d}d` : `${m}m`; }
+  const y = Math.floor(dayDiff / 365); const rem = dayDiff % 365; const m = Math.floor(rem / 30); const d = rem % 30;
+  return [y && `${y}y`, m && `${m}m`, d && `${d}d`].filter(Boolean).join(', ');
+}
+
+function formatLiveCountdown(iso, now) {
+  if (!iso || !now) return null;
+  const target = new Date(iso);
+  const diff = target.getTime() - now.getTime();
+  if (diff <= 0) return null;
+  const h = Math.floor(diff / 3600000);
+  const m = Math.floor((diff % 3600000) / 60000);
+  const s = Math.floor((diff % 60000) / 1000);
+  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+}
 
 function formatDate(iso) {
   if (!iso) return null;
@@ -720,7 +753,7 @@ export default function TickTickList({ config = {}, style = {} }) {
   }, [dataKey, maxItems]);
 
   useEffect(() => {
-    const t = setInterval(() => setNow(new Date()), 30000);
+    const t = setInterval(() => setNow(new Date()), 1000);
     return () => clearInterval(t);
   }, []);
 
@@ -833,7 +866,11 @@ export default function TickTickList({ config = {}, style = {} }) {
   });
 
   const renderTask = (t, index = 0) => {
-    const due = showDue ? formatDate(t.dueDate || t.startDate) : null;
+    const dueIso = t.dueDate || t.startDate;
+    const due = showDue ? formatDate(dueIso) : null;
+    const relative = showDue ? formatRelative(dueIso, now) : null;
+    const sameDay = relative === 'Today';
+    const live = sameDay ? formatLiveCountdown(t.startDate || t.dueDate, now) : null;
     const prio = t.priority || 0;
     const boxColor = priorityColor(prio);
 
@@ -942,7 +979,13 @@ export default function TickTickList({ config = {}, style = {} }) {
           <span style={{ opacity: overdue ? 0.4 : 0.65, fontSize: '0.8em', whiteSpace: 'nowrap' }}>{timeLabel}</span>
         )}
         {due && viewMode !== 'agenda' && (
-          <span style={{ opacity: 0.55, fontSize: '0.8em', whiteSpace: 'nowrap' }}>{due}</span>
+          <span style={{ opacity: 0.55, fontSize: '0.8em', whiteSpace: 'nowrap' }}>
+            {due}
+            {relative && <span style={{ marginLeft: 4 }}>({relative})</span>}
+          </span>
+        )}
+        {live && (
+          <span style={{ opacity: 0.8, fontSize: '0.8em', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>{live}</span>
         )}
       </div>
     );
