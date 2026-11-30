@@ -2,7 +2,7 @@ import React, { useEffect, useState, useRef } from 'react';
 import { hostFrameStyle } from './host-style';
 
 const { pluginFetch } = window.__HS_SDK__ || {};
-const VERSION = '1.0.12';
+const VERSION = '1.0.13';
 
 function formatDate(iso) {
   if (!iso) return null;
@@ -414,16 +414,17 @@ export default function TickTickList({ config = {}, style = {} }) {
         key={t.id}
         style={{
           display: 'flex',
-          alignItems: 'center',
+          alignItems: 'flex-start',
           gap: 8,
           fontSize: '0.9em',
           lineHeight: 1.3,
-          padding: '4px 6px',
+          padding: '7px 8px',
+          marginBottom: 6,
+          borderRadius: 6,
+          background: paletteColor ? `${paletteColor}22` : 'rgba(255,255,255,0.05)',
+          borderLeft: paletteColor ? `3px solid ${boxColor === 'transparent' ? paletteColor : boxColor}` : undefined,
           opacity: overdue || greyTimeline ? 0.45 : 1,
           color: overdue || greyTimeline ? '#9ca3af' : undefined,
-          background: paletteColor ? `${paletteColor}22` : undefined,
-          borderRadius: paletteColor ? 4 : undefined,
-          borderLeft: paletteColor ? `3px solid ${boxColor === 'transparent' ? paletteColor : boxColor}` : undefined,
         }}
       >
         {viewMode === 'timeline' && showTimelineCheckboxes ? (
@@ -431,6 +432,7 @@ export default function TickTickList({ config = {}, style = {} }) {
             style={{
               width: 14,
               height: 14,
+              marginTop: 1,
               border: '1.5px solid currentColor',
               borderRadius: 3,
               flexShrink: 0,
@@ -448,6 +450,7 @@ export default function TickTickList({ config = {}, style = {} }) {
             style={{
               width: 15,
               height: 15,
+              marginTop: 1,
               border: `1.5px solid ${boxColor === 'transparent' ? 'currentColor' : boxColor}`,
               borderRadius: 3,
               opacity: overdue ? 0.5 : 0.85,
@@ -456,7 +459,7 @@ export default function TickTickList({ config = {}, style = {} }) {
             }}
           />
         )}
-        <span style={{ flex: 1 }}>{t.title || '(untitled)'}</span>
+        <span style={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere' }}>{t.title || '(untitled)'}</span>
         {countdown && (
           <span style={{ opacity: overdue ? 0.4 : 0.75, fontSize: '0.8em', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>{countdown}</span>
         )}
@@ -804,24 +807,22 @@ export default function TickTickList({ config = {}, style = {} }) {
         </div>
       )}
 
-      {lastSynced && (
-        <div style={{ fontSize: '10px', opacity: 0.45, textAlign: 'right', marginTop: 4 }}>
-          Synced {formatTime(lastSynced)}
-        </div>
-      )}
-
       <div
         style={{
-          position: 'absolute',
-          bottom: 4,
-          left: 8,
+          display: 'flex',
+          alignItems: 'baseline',
+          justifyContent: 'space-between',
+          gap: 12,
+          marginTop: 4,
           fontSize: '10px',
-          opacity: 0.35,
+          lineHeight: 1.2,
+          opacity: 0.4,
           pointerEvents: 'none',
           userSelect: 'none',
         }}
       >
-        v{VERSION}
+        <span>v{VERSION}</span>
+        {lastSynced && <span>Synced {formatTime(lastSynced)}</span>}
       </div>
     </div>
   );
