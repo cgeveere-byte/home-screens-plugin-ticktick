@@ -2,7 +2,7 @@ import React, { useEffect, useState, useRef } from 'react';
 import { hostFrameStyle } from './host-style';
 
 const { pluginFetch } = window.__HS_SDK__ || {};
-const VERSION = '1.0.13';
+const VERSION = '1.0.14';
 
 function formatDate(iso) {
   if (!iso) return null;
@@ -120,6 +120,54 @@ function taskMatchesFilter(task, filter) {
   return true;
 }
 
+
+function parseStickyDurations(raw) {
+  const map = {};
+  String(raw || '').split(',').map((s) => s.trim()).filter(Boolean).forEach((part) => {
+    const idx = part.lastIndexOf(':');
+    if (idx <= 0) return;
+    const key = part.slice(0, idx).trim().toLowerCase();
+    const secs = Number(part.slice(idx + 1));
+    if (key && secs > 0) map[key] = secs;
+  });
+  return map;
+}
+
+function noteMatches(task, filter) {
+  const id = String(task.id || '').toLowerCase();
+  const title = String(task.title || '').toLowerCase();
+  const content = String(task.content || task.desc || '').toLowerCase();
+  const hit = (term) => {
+    const t = String(term || '').toLowerCase().trim();
+    if (!t) return false;
+    const bare = t.includes('/') ? t.split('/').pop() : t;
+    return id === bare || id === t || title.includes(t) || content.includes(t);
+  };
+  if (filter.not.some(hit)) return false;
+  if (filter.or.length > 0 && !filter.or.some(hit)) return false;
+  for (const group of filter.and) {
+    if (!group.every(hit)) return false;
+  }
+  return true;
+}
+
+function stickyDurationFor(task, durations, fallback) {
+  const id = String(task.id || '').toLowerCase();
+  if (durations[id]) return durations[id];
+  const title = String(task.title || '').toLowerCase();
+  let best = 0;
+  Object.entries(durations).forEach(([key, secs]) => {
+    if (key && key !== id && title.includes(key) && key.length > best) {
+      best = key.length;
+    }
+  });
+  if (best) {
+    const key = Object.keys(durations).find((k) => title.includes(k) && k.length === best);
+    if (key) return durations[key];
+  }
+  return fallback;
+}
+
 function getMinutesSinceMidnight(d) {
   return d.getHours() * 60 + d.getMinutes();
 }
@@ -175,6 +223,13 @@ export default function TickTickList({ config = {}, style = {} }) {
     timelineGutterWidth = 0,
     useRotatingPalette = false,
     showTimelineCheckboxes = false,
+    stickyDefaultDuration = 8,
+    stickyDurations = '',
+    stickyTaskIds = '',
+    stickyColor = '#fef08a',
+    stickyTextColor = '#1c1917',
+    stickyFontSize = 1.1,
+    stickyShowTitle = true,
   } = config;
 
   const [tasks, setTasks] = useState([]);
@@ -188,6 +243,9 @@ export default function TickTickList({ config = {}, style = {} }) {
   const timelineRef = useRef(null);
 
   const tagFilterParsed = parseTagFilter(tagFilter);
+  const stickyIdFilter = parseTagFilter(stickyTaskIds);
+  const stickyDurationMap = parseStickyDurations(stickyDurations);
+  const [stickyIndex, setStickyIndex] = useState(0);
   const isAllProjects = projectId.trim().toLowerCase() === 'all';
   const idList = projectIds.split(',').map((s) => s.trim()).filter(Boolean);
 
@@ -210,7 +268,7 @@ export default function TickTickList({ config = {}, style = {} }) {
   const fetchTasks = async () => {
     if (!pluginFetch) return;
 
-    if (!projectId && !tagFilter && idList.length === 0) {
+    if (!projectId && !tagFilter && idList.length === 0 && !stickyTaskIds) {
       setTasks([]);
       setColumns([]);
       setProjectName('');
@@ -280,6 +338,32 @@ export default function TickTickList({ config = {}, style = {} }) {
         allTasks = data.tasks || [];
         allColumns = data.columns || [];
         name = data.project?.name || '';
+      } else if (viewMode === 'sticky' && stickyTaskIds) {
+        const pairs = [];
+        const terms = [...stickyIdFilter.or, ...stickyIdFilter.and.flat(), ...stickyIdFilter.not];
+        terms.forEach((term) => {
+          const raw = String(term || '').trim();
+          if (raw.includes('/')) {
+            const [pid, tid] = raw.split('/');
+            if (pid && tid) pairs.push([pid.trim(), tid.trim()]);
+          }
+        });
+        if (pairs.length === 0 && projectId) {
+          stickyIdFilter.or.forEach((id) => pairs.push([projectId, id]));
+        }
+        const found = [];
+        for (const [pid, tid] of pairs) {
+          try {
+            const res = await pluginFetch('ticktick', {
+              url: `https://api.ticktick.com/open/v1/project/${encodeURIComponent(pid)}/task/${encodeURIComponent(tid)}`,
+              secretInjections: { header: { Authorization: 'Bearer {{api_token}}' } },
+              cacheTtlMs: 30000,
+            });
+            if (res.ok) found.push(await res.json());
+          } catch {}
+        }
+        allTasks = found;
+        name = 'Sticky notes';
       }
 
       if (viewMode === 'timeline') {
@@ -327,6 +411,10 @@ export default function TickTickList({ config = {}, style = {} }) {
         allTasks = allTasks.filter((t) => taskMatchesFilter(t, tagFilterParsed));
       }
 
+      if (viewMode === 'sticky' && stickyTaskIds) {
+        allTasks = allTasks.filter((t) => noteMatches(t, stickyIdFilter));
+      }
+
       if (hideOverdue && viewMode === 'list') {
         allTasks = allTasks.filter((t) => !isOverdue(t));
       }
@@ -355,12 +443,27 @@ export default function TickTickList({ config = {}, style = {} }) {
     fetchTasks();
     const interval = setInterval(fetchTasks, 60000);
     return () => clearInterval(interval);
-  }, [projectId, maxItems, showCompleted, hideOverdue, tagFilter, projectIds, viewMode]);
+  }, [projectId, maxItems, showCompleted, hideOverdue, tagFilter, projectIds, viewMode, stickyTaskIds]);
 
   useEffect(() => {
     const t = setInterval(() => setNow(new Date()), 30000);
     return () => clearInterval(t);
   }, []);
+
+  const stickyNotes = viewMode === 'sticky' ? tasks : [];
+  useEffect(() => {
+    if (stickyIndex >= stickyNotes.length) setStickyIndex(0);
+  }, [stickyNotes.length]);
+
+  useEffect(() => {
+    if (viewMode !== 'sticky' || stickyNotes.length <= 1) return;
+    const current = stickyNotes[stickyIndex] || stickyNotes[0];
+    const duration = stickyDurationFor(current, stickyDurationMap, Number(stickyDefaultDuration) || 8);
+    const timer = setTimeout(() => {
+      setStickyIndex((i) => (i + 1) % stickyNotes.length);
+    }, Math.max(1, duration) * 1000);
+    return () => clearTimeout(timer);
+  }, [viewMode, stickyIndex, stickyNotes, stickyDurationMap, stickyDefaultDuration]);
 
   const header = title || projectName || (isAllProjects ? 'All Tasks' : 'TickTick');
 
@@ -550,15 +653,65 @@ export default function TickTickList({ config = {}, style = {} }) {
         )}
       </div>
 
-      {!projectId && !tagFilter && idList.length === 0 && (
-        <div style={{ opacity: 0.7, fontSize: '0.9em' }}>Set a Project ID or Tag filter.</div>
+      {!projectId && !tagFilter && idList.length === 0 && !stickyTaskIds && (
+        <div style={{ opacity: 0.7, fontSize: '0.9em' }}>Set a Project ID, Tag filter, or Sticky note IDs.</div>
       )}
       {error && <div style={{ color: '#f87171', fontSize: '0.9em' }}>{error}</div>}
       {loading && tasks.length === 0 && (projectId || tagFilter || idList.length > 0) && (
         <div style={{ opacity: 0.6 }}>Loading…</div>
       )}
 
-      {viewMode === 'timeline' ? (
+      {viewMode === 'sticky' ? (
+        <div
+          style={{
+            flex: 1,
+            minHeight: 0,
+            background: stickyColor || '#fef08a',
+            color: stickyTextColor || '#1c1917',
+            borderRadius: 8,
+            padding: '16px 18px',
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            justifyContent: 'center',
+            textAlign: 'center',
+            fontSize: `${Number(stickyFontSize) || 1.1}em`,
+            fontWeight: 500,
+            lineHeight: 1.35,
+            overflow: 'hidden',
+            whiteSpace: 'pre-wrap',
+            wordBreak: 'break-word',
+            position: 'relative',
+          }}
+        >
+          {(() => {
+            const note = stickyNotes[stickyIndex] || stickyNotes[0];
+            if (!note) return <div style={{ opacity: 0.7 }}>No notes</div>;
+            const body = note.content || note.desc || '';
+            const items = Array.isArray(note.items) ? note.items.map((it) => it.title).filter(Boolean) : [];
+            return (
+              <>
+                {stickyShowTitle && (
+                  <div style={{ fontWeight: 700, fontSize: '1.15em', marginBottom: body || items.length ? 8 : 0 }}>
+                    {note.title || '(untitled)'}
+                  </div>
+                )}
+                {body && <div>{body}</div>}
+                {items.length > 0 && (
+                  <div style={{ marginTop: 8, opacity: 0.85 }}>
+                    {items.map((it, i) => <div key={i}>• {it}</div>)}
+                  </div>
+                )}
+                {stickyNotes.length > 1 && (
+                  <div style={{ position: 'absolute', bottom: 8, right: 10, fontSize: 11, opacity: 0.55 }}>
+                    {stickyIndex + 1}/{stickyNotes.length}
+                  </div>
+                )}
+              </>
+            );
+          })()}
+        </div>
+      ) : viewMode === 'timeline' ? (
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden', minHeight: 0 }}>
           {untimed.length > 0 && (
             <div style={{ marginBottom: 8, paddingBottom: 6, borderBottom: '1px solid rgba(255,255,255,0.08)', flexShrink: 0 }}>

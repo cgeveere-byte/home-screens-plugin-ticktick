@@ -1,7 +1,7 @@
 {
   "id": "ticktick",
   "name": "TickTick",
-  "version": "1.0.13",
+  "version": "1.0.14",
   "description": "Show a TickTick list or project with empty checkboxes. Place multiple instances for different lists.",
   "author": "You",
   "license": "MIT",
@@ -31,7 +31,14 @@
     "currentTimeBadgeFontSize": 10,
     "timelineGutterWidth": 0,
     "useRotatingPalette": false,
-    "showTimelineCheckboxes": false
+    "showTimelineCheckboxes": false,
+    "stickyDefaultDuration": 8,
+    "stickyDurations": "",
+    "stickyTaskIds": "",
+    "stickyColor": "#fef08a",
+    "stickyTextColor": "#1c1917",
+    "stickyFontSize": 1.1,
+    "stickyShowTitle": true
   },
   "defaultSize": {
     "w": 360,
@@ -79,7 +86,8 @@
           "list",
           "kanban",
           "agenda",
-          "timeline"
+          "timeline",
+          "sticky"
         ],
         "default": "list"
       },
@@ -198,6 +206,49 @@
         "title": "Show checkboxes on timeline",
         "description": "Show a checkbox on timeline events. Completed events stay visible, greyed out, and checked. If this is off, completed events are still greyed out but not removed.",
         "default": false
+      },
+      "stickyDefaultDuration": {
+        "type": "number",
+        "title": "Sticky: default seconds",
+        "description": "How long each note shows when it has no custom duration.",
+        "default": 8,
+        "minimum": 1
+      },
+      "stickyDurations": {
+        "type": "string",
+        "title": "Sticky: per-note seconds",
+        "description": "Comma-separated id:seconds or title:seconds. Example: 63b7bebb91c0a5474805fcd4:12, Morning note:6",
+        "default": ""
+      },
+      "stickyTaskIds": {
+        "type": "string",
+        "title": "Sticky: task / note filter",
+        "description": "Comma = OR. Prefix - or ! to exclude. + or & = AND. Matches task id, title, or note text. Use projectId/taskId for a single note without a list.",
+        "default": ""
+      },
+      "stickyColor": {
+        "type": "string",
+        "title": "Sticky: background",
+        "default": "#fef08a",
+        "ui:widget": "color"
+      },
+      "stickyTextColor": {
+        "type": "string",
+        "title": "Sticky: text color",
+        "default": "#1c1917",
+        "ui:widget": "color"
+      },
+      "stickyFontSize": {
+        "type": "number",
+        "title": "Sticky: font size (em)",
+        "default": 1.1,
+        "minimum": 0.7,
+        "maximum": 2.5
+      },
+      "stickyShowTitle": {
+        "type": "boolean",
+        "title": "Sticky: show title",
+        "default": true
       }
     }
   }
