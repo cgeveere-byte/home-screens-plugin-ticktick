@@ -2,7 +2,7 @@ import React, { useEffect, useState, useRef } from 'react';
 import { hostFrameStyle } from './host-style';
 
 const { pluginFetch } = window.__HS_SDK__ || {};
-const VERSION = '1.0.17';
+const VERSION = '1.0.18';
 
 function formatDate(iso) {
   if (!iso) return null;
@@ -867,6 +867,9 @@ export default function TickTickList({ config = {}, style = {} }) {
                 const shortBlock = height < 44;
                 const longTitle = titleText.length > 22;
                 const timeOnSameLine = shortBlock || !longTitle;
+                // Pin the label to the top of the still-visible slice.
+                // The block's overflow clips it once that slice is shorter than the text.
+                const labelTop = Math.max(2, 2 - top);
 
                 return (
                   <div
@@ -882,20 +885,26 @@ export default function TickTickList({ config = {}, style = {} }) {
                       border: completed ? '1px solid rgba(156,163,175,0.35)' : `1px solid ${bgColor}55`,
                       borderLeftWidth: 3,
                       borderRadius: 4,
-                      padding: '2px 6px',
                       fontSize: '0.8em',
                       overflow: 'hidden',
                       boxSizing: 'border-box',
                       boxShadow: '0 1px 2px rgba(0,0,0,0.25)',
                       opacity: completed ? 0.55 : 1,
                       color: completed ? '#9ca3af' : undefined,
-                      display: 'flex',
-                      flexDirection: 'column',
-                      justifyContent: 'flex-start',
-                      alignItems: 'stretch',
                       lineHeight: 1.2,
                     }}
                   >
+                    <div
+                      style={{
+                        position: 'absolute',
+                        left: 6,
+                        right: 6,
+                        top: labelTop,
+                        display: 'flex',
+                        flexDirection: 'column',
+                        minWidth: 0,
+                      }}
+                    >
                     <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
                       {showTimelineCheckboxes && (
                         <span
@@ -929,6 +938,7 @@ export default function TickTickList({ config = {}, style = {} }) {
                         {timeStr}
                       </div>
                     )}
+                    </div>
                   </div>
                 );
               })}
