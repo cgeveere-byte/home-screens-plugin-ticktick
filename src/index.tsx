@@ -2,7 +2,7 @@ import React, { useEffect, useState, useRef } from 'react';
 import { hostFrameStyle } from './host-style';
 
 const { pluginFetch } = window.__HS_SDK__ || {};
-const VERSION = '1.0.18';
+const VERSION = '1.0.19';
 
 function formatDate(iso) {
   if (!iso) return null;
@@ -426,39 +426,87 @@ export default function TickTickList({ config = {}, style = {} }) {
 
         const stillMissing = wantedIds.filter((id) => !have.has(id));
         if (stillMissing.length) {
-          try {
-            const projRes = await pluginFetch('ticktick', {
-              url: 'https://api.ticktick.com/open/v1/project',
-              secretInjections: { header: { Authorization: 'Bearer {{api_token}}' } },
-              cacheTtlMs: 60000,
+          const remaining = new Set(stillMissing);
+          const absorb = (rows) => {
+            (Array.isArray(rows) ? rows : []).forEach((t) => {
+              const id = String(t && t.id || '').toLowerCase();
+              if (id && remaining.has(id)) {
+                allTasks.push(t);
+                remaining.delete(id);
+                have.add(id);
+              }
             });
-            const projects = projRes.ok ? (await projRes.json()) || [] : [];
-            const ordered = (Array.isArray(projects) ? projects : []).slice().sort((a, b) => {
-              const an = String(a.kind || '').toUpperCase() === 'NOTE' ? 0 : 1;
-              const bn = String(b.kind || '').toUpperCase() === 'NOTE' ? 0 : 1;
-              return an - bn;
-            });
-            const remaining = new Set(stillMissing);
-            for (const proj of ordered.slice(0, 40)) {
-              if (remaining.size === 0) break;
-              if (!proj || !proj.id) continue;
-              const dataRes = await pluginFetch('ticktick', {
-                url: `https://api.ticktick.com/open/v1/project/${encodeURIComponent(proj.id)}/data`,
-                secretInjections: { header: { Authorization: 'Bearer {{api_token}}' } },
+          };
+          const auth = { header: { Authorization: 'Bearer {{api_token}}' } };
+
+          // Inbox is not in the project list. The API accepts the id "inbox".
+          for (const id of [...remaining]) {
+            try {
+              const res = await pluginFetch('ticktick', {
+                url: `https://api.ticktick.com/open/v1/project/inbox/task/${encodeURIComponent(id)}`,
+                secretInjections: auth,
                 cacheTtlMs: 0,
               });
-              if (!dataRes.ok) continue;
-              const data = await dataRes.json();
-              (data.tasks || []).forEach((t) => {
-                const id = String(t && t.id || '').toLowerCase();
-                if (id && remaining.has(id)) {
-                  allTasks.push(t);
-                  remaining.delete(id);
-                  have.add(id);
-                }
+              if (res.ok) absorb([await res.json()]);
+            } catch {}
+          }
+          if (remaining.size) {
+            try {
+              const inboxRes = await pluginFetch('ticktick', {
+                url: 'https://api.ticktick.com/open/v1/project/inbox/data',
+                secretInjections: auth,
+                cacheTtlMs: 0,
               });
-            }
-          } catch {}
+              if (inboxRes.ok) absorb((await inboxRes.json()).tasks);
+            } catch {}
+          }
+
+          if (remaining.size) {
+            try {
+              const projRes = await pluginFetch('ticktick', {
+                url: 'https://api.ticktick.com/open/v1/project',
+                secretInjections: auth,
+                cacheTtlMs: 60000,
+              });
+              const projects = projRes.ok ? (await projRes.json()) || [] : [];
+              const ordered = (Array.isArray(projects) ? projects : []).slice().sort((a, b) => {
+                const an = String(a.kind || '').toUpperCase() === 'NOTE' ? 0 : 1;
+                const bn = String(b.kind || '').toUpperCase() === 'NOTE' ? 0 : 1;
+                return an - bn;
+              });
+              for (const proj of ordered) {
+                if (remaining.size === 0) break;
+                if (!proj || !proj.id) continue;
+                const dataRes = await pluginFetch('ticktick', {
+                  url: `https://api.ticktick.com/open/v1/project/${encodeURIComponent(proj.id)}/data`,
+                  secretInjections: auth,
+                  cacheTtlMs: 0,
+                });
+                if (!dataRes.ok) continue;
+                absorb((await dataRes.json()).tasks);
+              }
+            } catch {}
+          }
+
+          // Open project data omits completed tasks. Check those too.
+          if (remaining.size) {
+            try {
+              const end = new Date();
+              const start = new Date(end.getTime() - 120 * 24 * 3600000);
+              const cRes = await pluginFetch('ticktick', {
+                url: 'https://api.ticktick.com/open/v1/task/completed',
+                method: 'POST',
+                payload: JSON.stringify({
+                  startDate: start.toISOString(),
+                  endDate: end.toISOString(),
+                }),
+                headers: { 'Content-Type': 'application/json' },
+                secretInjections: auth,
+                cacheTtlMs: 0,
+              });
+              if (cRes.ok) absorb(await cRes.json());
+            } catch {}
+          }
         }
 
         allTasks = allTasks.filter((t) => noteMatches(t, stickyIdFilter));
