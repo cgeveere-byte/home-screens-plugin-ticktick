@@ -23,7 +23,7 @@ const StickyNoteIcon = ({ size = 12, style = {} }) => (
 );
 
 const { pluginFetch } = window.__HS_SDK__ || {};
-const VERSION = '1.0.40b';
+const VERSION = '1.0.41b';
 
 function formatRelative(iso, now) {
   if (!iso || !now) return null;
@@ -56,6 +56,25 @@ function formatLiveCountdown(iso, now) {
   const m = Math.floor((diff % 3600000) / 60000);
   const s = Math.floor((diff % 60000) / 1000);
   return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+}
+
+function formatModified(isoOrMs) {
+  if (!isoOrMs) return null;
+  try {
+    const d = typeof isoOrMs === 'number' || /^\d+$/.test(String(isoOrMs))
+      ? new Date(Number(isoOrMs))
+      : new Date(isoOrMs);
+    if (Number.isNaN(d.getTime())) return null;
+    return d.toLocaleString(undefined, {
+      month: 'short',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+    });
+  } catch {
+    return null;
+  }
 }
 
 function formatDate(iso) {
@@ -1278,6 +1297,11 @@ export default function TickTickList({ config = {}, style = {} }) {
           >
             <span>v{VERSION}</span>
             {stickyNotes.length > 1 && <span>{stickyIndex + 1}/{stickyNotes.length}</span>}
+            {(() => {
+              const note = stickyNotes[stickyIndex] || stickyNotes[0];
+              const mod = note && formatModified(note.modifiedTime || note.modified || note.updatedTime);
+              return mod ? <span>Updated {mod}</span> : null;
+            })()}
             {lastSynced && <span>Synced {formatTime(lastSynced)}</span>}
           </div>
         </div>
