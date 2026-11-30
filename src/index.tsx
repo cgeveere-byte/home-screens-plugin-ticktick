@@ -23,7 +23,7 @@ const StickyNoteIcon = ({ size = 12, style = {} }) => (
 );
 
 const { pluginFetch } = window.__HS_SDK__ || {};
-const VERSION = '1.0.40.7b';
+const VERSION = '1.0.40.9b';
 
 function formatRelative(iso, now) {
   if (!iso || !now) return null;
@@ -1304,26 +1304,6 @@ export default function TickTickList({ config = {}, style = {} }) {
                     </div>
                   </div>
                 )}
-                <div
-                  style={{
-                    marginTop: 12,
-                    fontSize: 11,
-                    fontFamily: 'monospace',
-                    whiteSpace: 'pre-wrap',
-                    wordBreak: 'break-all',
-                    textAlign: 'left',
-                    userSelect: 'text',
-                    WebkitUserSelect: 'text',
-                    opacity: 0.7,
-                    maxHeight: 160,
-                    overflow: 'auto',
-                    background: 'rgba(0,0,0,0.08)',
-                    padding: 6,
-                    borderRadius: 4,
-                  }}
-                >
-                  {JSON.stringify(note, null, 2)}
-                </div>
               </>
             );
           })()}
@@ -1346,17 +1326,6 @@ export default function TickTickList({ config = {}, style = {} }) {
           >
             <span>v{VERSION}</span>
             {stickyNotes.length > 1 && <span>{stickyIndex + 1}/{stickyNotes.length}</span>}
-            {(() => {
-              const note = stickyNotes[stickyIndex] || stickyNotes[0];
-              if (!note) return null;
-              const raw = JSON.stringify({
-                content: note.content,
-                desc: note.desc,
-                items: note.items,
-                status: note.status,
-              }).slice(0, 180);
-              return <span style={{ fontSize: 8, opacity: 0.6, maxWidth: 200, overflow: 'hidden' }}>{raw}</span>;
-            })()}
             {(() => {
               const note = stickyNotes[stickyIndex] || stickyNotes[0];
               const mod = note && formatModified(note.modifiedTime || note.modified || note.updatedTime);
