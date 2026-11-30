@@ -1,10 +1,29 @@
 import React, { useEffect, useState, useRef } from 'react';
 import QRCode from 'qrcode';
-import { StickyNote } from 'lucide-react';
 import { hostFrameStyle } from './host-style';
 
+const StickyNoteIcon = ({ size = 12, style = {} }) => (
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    style={{ flexShrink: 0, ...style }}
+  >
+    <path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" />
+    <path d="M14 2v4a2 2 0 0 0 2 2h4" />
+    <path d="M10 9H8" />
+    <path d="M16 13H8" />
+    <path d="M16 17H8" />
+  </svg>
+);
+
 const { pluginFetch } = window.__HS_SDK__ || {};
-const VERSION = '1.0.44';
+const VERSION = '1.0.45';
 
 function formatRelative(iso, now) {
   if (!iso || !now) return null;
@@ -924,6 +943,7 @@ export default function TickTickList({ config = {}, style = {} }) {
 
   const renderTask = (t, index = 0) => {
     const hasNote = !!(String(t.content || t.desc || '').trim());
+    const dueIso = t.dueDate || t.startDate;
     const due = showDue ? formatDate(dueIso) : null;
     const relative = showDue ? formatRelative(dueIso, now) : null;
     const sameDay = relative === 'Today';
@@ -1004,7 +1024,7 @@ export default function TickTickList({ config = {}, style = {} }) {
         )}
         <span style={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere' }}>
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-            {hasNote && viewMode !== 'sticky' && <StickyNote size={12} style={{ opacity: 0.55, flexShrink: 0 }} />}
+            {hasNote && viewMode !== 'sticky' && <StickyNoteIcon size={12} style={{ opacity: 0.55, flexShrink: 0 }} />}
             {t.title || '(untitled)'}
           </span>
           {Array.isArray(t._children) && t._children.length > 0 && (
@@ -1202,7 +1222,7 @@ export default function TickTickList({ config = {}, style = {} }) {
                 )}
                 {hasBody && (
                   <div style={{ display: 'flex', alignItems: 'flex-start', gap: 6, width: '100%' }}>
-                    <StickyNote size={14} style={{ opacity: 0.5, flexShrink: 0, marginTop: 2 }} />
+                    <StickyNoteIcon size={14} style={{ opacity: 0.5, flexShrink: 0, marginTop: 2 }} />
                     <div style={{ flex: 1, minWidth: 0 }}>
                 {blocks.map((block, i) => {
                   if (block.type === 'text') {
