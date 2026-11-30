@@ -23,7 +23,7 @@ const StickyNoteIcon = ({ size = 12, style = {} }) => (
 );
 
 const { pluginFetch } = window.__HS_SDK__ || {};
-const VERSION = '1.0.40.2b';
+const VERSION = '1.0.40.3b';
 
 function formatRelative(iso, now) {
   if (!iso || !now) return null;
@@ -1241,10 +1241,16 @@ export default function TickTickList({ config = {}, style = {} }) {
           {(() => {
             const note = stickyNotes[stickyIndex] || stickyNotes[0];
             if (!note) return <div style={{ opacity: 0.7 }}>No notes</div>;
-            const body = note.content || note.desc || '';
-            const blocks = parseNoteBlocks(body);
+            const body = String(note.content || note.desc || '').trim();
+            const blocks = parseNoteBlocks(body).filter((b) => {
+              if (b.type !== 'text') return true;
+              const t = String(b.text || '').trim();
+              return t && t !== '0';
+            });
             const resolved = stickyImages[note.id] || [];
-            const items = Array.isArray(note.items) ? note.items.map((it) => it.title).filter(Boolean) : [];
+            const items = (Array.isArray(note.items) ? note.items : [])
+              .map((it) => String(it.title || '').trim())
+              .filter((t) => t && t !== '0');
             const hasBody = blocks.some((b) => (b.type === 'text' ? b.text.trim() : true)) || items.length;
             return (
               <>
