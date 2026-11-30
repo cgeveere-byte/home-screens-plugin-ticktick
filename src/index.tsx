@@ -23,7 +23,7 @@ const StickyNoteIcon = ({ size = 12, style = {} }) => (
 );
 
 const { pluginFetch } = window.__HS_SDK__ || {};
-const VERSION = '1.0.37.1b';
+const VERSION = '1.0.37.2b';
 
 function formatRelative(iso, now) {
   if (!iso || !now) return null;
@@ -953,6 +953,7 @@ export default function TickTickList({ config = {}, style = {} }) {
           borderLeft: paletteColor ? `3px solid ${boxColor === 'transparent' ? paletteColor : boxColor}` : undefined,
           opacity: overdue || greyTimeline ? 0.45 : 1,
           color: overdue || greyTimeline ? '#9ca3af' : undefined,
+          position: 'relative',
         }}
       >
         {viewMode === 'timeline' && showTimelineCheckboxes ? (
@@ -997,7 +998,6 @@ export default function TickTickList({ config = {}, style = {} }) {
           gap: viewMode === 'kanban' ? 2 : undefined,
         }}>
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-            {hasNote && viewMode !== 'sticky' && <StickyNoteIcon size={12} style={{ opacity: 0.55, flexShrink: 0 }} />}
             {t.title || '(untitled)'}
           </span>
           {viewMode === 'kanban' && due && (
@@ -1045,6 +1045,18 @@ export default function TickTickList({ config = {}, style = {} }) {
         )}
         {live && (
           <span style={{ opacity: 0.8, fontSize: '0.8em', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>{live}</span>
+        )}
+        {hasNote && viewMode !== 'sticky' && (
+          <StickyNoteIcon
+            size={12}
+            style={{
+              position: 'absolute',
+              right: 6,
+              bottom: 4,
+              opacity: 0.45,
+              pointerEvents: 'none',
+            }}
+          />
         )}
       </div>
     );
