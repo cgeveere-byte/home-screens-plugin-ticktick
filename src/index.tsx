@@ -23,7 +23,7 @@ const StickyNoteIcon = ({ size = 12, style = {} }) => (
 );
 
 const { pluginFetch } = window.__HS_SDK__ || {};
-const VERSION = '1.0.41b';
+const VERSION = '1.0.42b';
 
 function formatRelative(iso, now) {
   if (!iso || !now) return null;
@@ -486,6 +486,9 @@ export default function TickTickList({ config = {}, style = {} }) {
     kanbanScrollSpeeds = '',
     morningRoutineTime = '',
     morningRoutineName = 'Morning routine',
+    timeJumpStart = '06:00',
+    timeJumpEnd = '12:00',
+    timeJumpAfter = '00:00',
   } = config;
 
   const dataKey = cacheKey({ viewMode, projectId, tagFilter, projectIds, stickyTaskIds, showCompleted, hideOverdue });
@@ -1206,6 +1209,39 @@ export default function TickTickList({ config = {}, style = {} }) {
     return { start, name: morningRoutineName || 'Morning routine' };
   })();
 
+  const timeJump = (() => {
+    if (viewMode !== 'timeline') return null;
+    const parseHM = (s) => {
+      const [h, m] = String(s || '').split(':').map(Number);
+      return Number.isNaN(h) ? null : (h * 60 + (m || 0));
+    };
+    const afterMin = parseHM(timeJumpAfter);
+    const startMin = parseHM(timeJumpStart);
+    const endMin = parseHM(timeJumpEnd);
+    if (afterMin == null || startMin == null || endMin == null) return null;
+    if (startMin >= endMin) return null;
+
+    const today = new Date(now);
+    today.setHours(0, 0, 0, 0);
+    const after = new Date(today.getTime() + afterMin * 60000);
+    const windowStartT = new Date(today.getTime() + startMin * 60000);
+    const windowEndT = new Date(today.getTime() + endMin * 60000);
+
+    const hasEarly = timedTasks.some((t) => {
+      const s = new Date(t.startDate);
+      return s >= after && s < windowStartT;
+    });
+    if (hasEarly) return null;
+
+    const first = timedTasks
+      .map((t) => ({ t, s: new Date(t.startDate) }))
+      .filter(({ s }) => s >= windowStartT && s < windowEndT)
+      .sort((a, b) => a.s - b.s)[0];
+    if (!first) return null;
+
+    return { firstStart: first.s, after, windowStartT };
+  })();
+
   const colorList = projectColors.split(',').map((s) => s.trim()).filter(Boolean);
   const defaultPalette = ['#60a5fa', '#f59e0b', '#ef4444', '#10b981', '#a78bfa', '#ec4899'];
   const projectColorMap = {};
@@ -1454,6 +1490,42 @@ export default function TickTickList({ config = {}, style = {} }) {
                     }}
                   >
                     {morningBlock.name}
+                  </div>
+                );
+              })()}
+
+              {timeJump && (() => {
+                const foldTop = 8;
+                const foldHeight = 48;
+                return (
+                  <div
+                    style={{
+                      position: 'absolute',
+                      top: foldTop,
+                      left: timelineGutter,
+                      right: 8,
+                      height: foldHeight,
+                      background: 'rgba(255,255,255,0.06)',
+                      borderRadius: 4,
+                      overflow: 'hidden',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      padding: '0 10px',
+                      fontSize: '0.75em',
+                      opacity: 0.8,
+                    }}
+                  >
+                    <span>Time jump</span>
+                    <svg width="28" height="36" viewBox="0 0 28 36" style={{ flexShrink: 0 }}>
+                      <path
+                        d="M2 2 L18 2 L18 8 L26 14 L18 20 L18 34 L2 34 Z"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.5"
+                      />
+                      <path d="M18 8 L26 14 L18 20" fill="none" stroke="currentColor" strokeWidth="1.5" />
+                    </svg>
                   </div>
                 );
               })()}
