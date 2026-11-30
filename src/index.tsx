@@ -4,7 +4,7 @@ import { StickyNote } from 'lucide-react';
 import { hostFrameStyle } from './host-style';
 
 const { pluginFetch } = window.__HS_SDK__ || {};
-const VERSION = '1.0.37';
+const VERSION = '1.0.38';
 
 function formatRelative(iso, now) {
   if (!iso || !now) return null;
@@ -1228,7 +1228,7 @@ export default function TickTickList({ config = {}, style = {} }) {
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden', minHeight: 0 }}>
           {untimed.length > 0 && (
             <div style={{ marginBottom: 8, paddingBottom: 6, borderBottom: '1px solid rgba(255,255,255,0.08)', flexShrink: 0 }}>
-              <div style={{ fontSize: '0.75em', opacity: 0.6, marginBottom: 4 }}>No time</div>
+              <div style={{ fontSize: '0.75em', opacity: 0.6, marginBottom: 4 }}>Needs timeblocking today</div>
               {untimed.map(renderTask)}
             </div>
           )}
