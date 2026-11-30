@@ -4,7 +4,7 @@ import { StickyNote } from 'lucide-react';
 import { hostFrameStyle } from './host-style';
 
 const { pluginFetch } = window.__HS_SDK__ || {};
-const VERSION = '1.0.43';
+const VERSION = '1.0.44';
 
 function formatRelative(iso, now) {
   if (!iso || !now) return null;
@@ -452,7 +452,8 @@ export default function TickTickList({ config = {}, style = {} }) {
   const tagFilterParsed = parseTagFilter(tagFilter);
   const stickyIdFilter = parseTagFilter(stickyTaskIds);
   const stickyDurationMap = parseStickyDurations(stickyDurations);
-  const [stickyIndex, setStickyIndex] = useState(0);
+  const [stickyStarted, setStickyStarted] = useState(Date.now());
+  useEffect(() => { setStickyStarted(Date.now()); }, [stickyIndex]);
   const stickyPosRestored = useRef(false);
   const stickyPosKey = CACHE_PREFIX + 'sticky-pos:' + String(stickyTaskIds || '');
   const [stickyImages, setStickyImages] = useState(boot.images || {});
@@ -1260,6 +1261,16 @@ export default function TickTickList({ config = {}, style = {} }) {
             {stickyNotes.length > 1 && <span>{stickyIndex + 1}/{stickyNotes.length}</span>}
             {lastSynced && <span>Synced {formatTime(lastSynced)}</span>}
           </div>
+          {stickyNotes.length > 1 && (() => {
+            const duration = stickyDurationFor(note, stickyDurationMap, Number(stickyDefaultDuration) || 8) * 1000;
+            const elapsed = now.getTime() - stickyStarted;
+            const pct = Math.max(0, Math.min(100, (1 - elapsed / duration) * 100));
+            return (
+              <div style={{ position: 'absolute', left: '15%', right: '15%', bottom: 22, height: 3, background: 'rgba(0,0,0,0.15)', borderRadius: 2, overflow: 'hidden' }}>
+                <div style={{ width: `${pct}%`, height: '100%', background: 'rgba(0,0,0,0.45)', transition: 'width 0.3s linear' }} />
+              </div>
+            );
+          })()}
         </div>
         );
       })() : viewMode === 'timeline' ? (
