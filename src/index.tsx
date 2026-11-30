@@ -4,7 +4,7 @@ import { StickyNote } from 'lucide-react';
 import { hostFrameStyle } from './host-style';
 
 const { pluginFetch } = window.__HS_SDK__ || {};
-const VERSION = '1.0.36';
+const VERSION = '1.0.37';
 
 function formatRelative(iso, now) {
   if (!iso || !now) return null;
@@ -43,7 +43,7 @@ function formatDate(iso) {
   if (!iso) return null;
   try {
     const d = new Date(iso);
-    return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+    return `${d.getMonth() + 1}/${d.getDate()}`;
   } catch {
     return null;
   }
