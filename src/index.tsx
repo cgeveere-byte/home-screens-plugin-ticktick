@@ -199,6 +199,8 @@ function isJunkStickyText(raw) {
   if (t.length === 1 && !/[a-zA-Z]/.test(t)) return true;
   return false;
 }
+
+function parseNoteBlocks(raw) {
   const text = String(raw || '');
   const re = /!\[([^\]]*)\]\(([^)]+)\)|<img[^>]*src=["']([^"']+)["'][^>]*>|QR:\\?\[\\?\[([\s\S]*?)\\?\]\\?\]/gi;
   const blocks = [];
