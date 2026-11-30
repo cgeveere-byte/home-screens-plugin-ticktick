@@ -23,7 +23,7 @@ const StickyNoteIcon = ({ size = 12, style = {} }) => (
 );
 
 const { pluginFetch } = window.__HS_SDK__ || {};
-const VERSION = '1.0.40.10b';
+const VERSION = '1.0.41b';
 
 function formatRelative(iso, now) {
   if (!iso || !now) return null;
@@ -484,6 +484,8 @@ export default function TickTickList({ config = {}, style = {} }) {
     kanbanSorts = '',
     kanbanScrollSpeed = 0,
     kanbanScrollSpeeds = '',
+    morningRoutineTime = '',
+    morningRoutineName = 'Morning routine',
   } = config;
 
   const dataKey = cacheKey({ viewMode, projectId, tagFilter, projectIds, stickyTaskIds, showCompleted, hideOverdue });
@@ -1188,6 +1190,22 @@ export default function TickTickList({ config = {}, style = {} }) {
     return taskDay.getTime() === today.getTime();
   });
 
+  const morningBlock = (() => {
+    if (!morningRoutineTime || viewMode !== 'timeline') return null;
+    const [hh, mm] = String(morningRoutineTime).split(':').map(Number);
+    if (Number.isNaN(hh)) return null;
+    const hour = now.getHours();
+    if (hour < 2 || hour >= hh) return null;
+    const start = new Date(now);
+    start.setHours(hh, mm || 0, 0, 0);
+    const hasBlockBefore = timedTasks.some((t) => {
+      const s = new Date(t.startDate);
+      return s > now && s < start;
+    });
+    if (hasBlockBefore) return null;
+    return { start, name: morningRoutineName || 'Morning routine' };
+  })();
+
   const colorList = projectColors.split(',').map((s) => s.trim()).filter(Boolean);
   const defaultPalette = ['#60a5fa', '#f59e0b', '#ef4444', '#10b981', '#a78bfa', '#ec4899'];
   const projectColorMap = {};
@@ -1413,6 +1431,31 @@ export default function TickTickList({ config = {}, style = {} }) {
                   );
                 }
                 return lines;
+              })()}
+
+              {morningBlock && (() => {
+                const sMin = (morningBlock.start - windowStart) / 60000;
+                const top = sMin * pxPerMin;
+                if (top < -20 || top > totalHeight) return null;
+                return (
+                  <div
+                    style={{
+                      position: 'absolute',
+                      top,
+                      left: timelineGutter,
+                      right: 8,
+                      height: 36,
+                      background: 'rgba(253,224,71,0.15)',
+                      borderLeft: '3px dashed #fde047',
+                      borderRadius: 4,
+                      fontSize: '0.8em',
+                      padding: '4px 6px',
+                      opacity: 0.85,
+                    }}
+                  >
+                    {morningBlock.name}
+                  </div>
+                );
               })()}
 
               {(() => {
