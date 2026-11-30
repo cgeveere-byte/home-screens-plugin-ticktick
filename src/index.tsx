@@ -3,7 +3,7 @@ import QRCode from 'qrcode';
 import { hostFrameStyle } from './host-style';
 
 const { pluginFetch } = window.__HS_SDK__ || {};
-const VERSION = '1.0.28';
+const VERSION = '1.0.29';
 
 function formatDate(iso) {
   if (!iso) return null;
@@ -382,6 +382,8 @@ export default function TickTickList({ config = {}, style = {} }) {
   const stickyIdFilter = parseTagFilter(stickyTaskIds);
   const stickyDurationMap = parseStickyDurations(stickyDurations);
   const [stickyIndex, setStickyIndex] = useState(0);
+  const stickyPosRestored = useRef(false);
+  const stickyPosKey = CACHE_PREFIX + 'sticky-pos:' + String(stickyTaskIds || '');
   const [stickyImages, setStickyImages] = useState(boot.images || {});
   const isAllProjects = projectId.trim().toLowerCase() === 'all';
   const idList = projectIds.split(',').map((s) => s.trim()).filter(Boolean);
@@ -709,6 +711,24 @@ export default function TickTickList({ config = {}, style = {} }) {
   useEffect(() => {
     if (stickyIndex >= stickyNotes.length) setStickyIndex(0);
   }, [stickyNotes.length]);
+
+  useEffect(() => {
+    if (viewMode !== 'sticky' || !stickyNotes.length) return;
+    if (!stickyPosRestored.current) {
+      stickyPosRestored.current = true;
+      let saved = '';
+      try { saved = localStorage.getItem(stickyPosKey) || ''; } catch {}
+      const idx = stickyNotes.findIndex((n) => String(n.id) === saved);
+      if (idx > 0) {
+        setStickyIndex(idx);
+        return;
+      }
+    }
+    const note = stickyNotes[stickyIndex];
+    if (note && note.id) {
+      try { localStorage.setItem(stickyPosKey, String(note.id)); } catch {}
+    }
+  }, [viewMode, stickyIndex, stickyNotes, stickyPosKey]);
 
   useEffect(() => {
     if (viewMode !== 'sticky') return;
