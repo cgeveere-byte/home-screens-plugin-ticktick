@@ -2,7 +2,7 @@ import React, { useEffect, useState, useRef } from 'react';
 import { hostFrameStyle } from './host-style';
 
 const { pluginFetch } = window.__HS_SDK__ || {};
-const VERSION = '1.0.23';
+const VERSION = '1.0.24';
 
 function formatDate(iso) {
   if (!iso) return null;
@@ -30,6 +30,48 @@ function priorityColor(p) {
   if (p >= 1) return '#3b82f6';
   return 'transparent';
 }
+
+const CACHE_PREFIX = 'hs-ticktick-v1:';
+
+function cacheKey(parts) {
+  return CACHE_PREFIX + JSON.stringify(parts);
+}
+
+function readCache(key) {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeCache(key, value) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch {}
+}
+
+function readImage(key) {
+  try { return localStorage.getItem(CACHE_PREFIX + 'img:' + key) || null; } catch { return null; }
+}
+
+function writeImage(key, dataUrl) {
+  try {
+    if (!dataUrl || dataUrl.length > 1800000) return;
+    localStorage.setItem(CACHE_PREFIX + 'img:' + key, dataUrl);
+  } catch {}
+}
+
+function blobToDataUrl(blob) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = reject;
+    reader.readAsDataURL(blob);
+  });
+}
+
 const stickyLookupCache = { at: 0, tasks: {} };
 const ROTATING_PALETTE = [
   '#60a5fa', // blue
@@ -283,12 +325,14 @@ export default function TickTickList({ config = {}, style = {} }) {
     stickyShowTitle = true,
   } = config;
 
-  const [tasks, setTasks] = useState([]);
-  const [columns, setColumns] = useState([]);
-  const [projectName, setProjectName] = useState('');
+  const dataKey = cacheKey({ viewMode, projectId, tagFilter, projectIds, stickyTaskIds, showCompleted, hideOverdue });
+  const boot = readCache(dataKey) || {};
+  const [tasks, setTasks] = useState(boot.tasks || []);
+  const [columns, setColumns] = useState(boot.columns || []);
+  const [projectName, setProjectName] = useState(boot.name || '');
   const [error, setError] = useState(null);
   const [loading, setLoading] = useState(false);
-  const [lastSynced, setLastSynced] = useState(null);
+  const [lastSynced, setLastSynced] = useState(boot.synced ? new Date(boot.synced) : null);
   const [now, setNow] = useState(new Date());
   const [timelineHeight, setTimelineHeight] = useState(0);
   const timelineRef = useRef(null);
@@ -297,7 +341,7 @@ export default function TickTickList({ config = {}, style = {} }) {
   const stickyIdFilter = parseTagFilter(stickyTaskIds);
   const stickyDurationMap = parseStickyDurations(stickyDurations);
   const [stickyIndex, setStickyIndex] = useState(0);
-  const [stickyImages, setStickyImages] = useState({});
+  const [stickyImages, setStickyImages] = useState(boot.images || {});
   const isAllProjects = projectId.trim().toLowerCase() === 'all';
   const idList = projectIds.split(',').map((s) => s.trim()).filter(Boolean);
 
@@ -571,22 +615,49 @@ export default function TickTickList({ config = {}, style = {} }) {
         return da.localeCompare(db);
       });
 
-      setTasks(allTasks.slice(0, maxItems));
+      const shown = allTasks.slice(0, maxItems);
+      const synced = new Date();
+      setTasks(shown);
       setColumns(allColumns.sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0)));
       setProjectName(name);
-      setLastSynced(new Date());
+      setLastSynced(synced);
+      setError(null);
+      writeCache(dataKey, {
+        tasks: shown,
+        columns: allColumns,
+        name,
+        synced: synced.toISOString(),
+        images: stickyImages,
+      });
     } catch (err) {
-      setError(err.message || 'Failed to load');
+      const cached = readCache(dataKey);
+      if (cached && Array.isArray(cached.tasks) && cached.tasks.length) {
+        setTasks(cached.tasks);
+        setColumns(cached.columns || []);
+        setProjectName(cached.name || '');
+        if (cached.synced) setLastSynced(new Date(cached.synced));
+        setError(null);
+      } else {
+        setError(err.message || 'Failed to load');
+      }
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
+    const cached = readCache(dataKey);
+    if (cached) {
+      setTasks(cached.tasks || []);
+      setColumns(cached.columns || []);
+      setProjectName(cached.name || '');
+      if (cached.synced) setLastSynced(new Date(cached.synced));
+      if (cached.images) setStickyImages(cached.images);
+    }
     fetchTasks();
     const interval = setInterval(fetchTasks, 60000);
     return () => clearInterval(interval);
-  }, [projectId, maxItems, showCompleted, hideOverdue, tagFilter, projectIds, viewMode, stickyTaskIds]);
+  }, [dataKey, maxItems]);
 
   useEffect(() => {
     const t = setInterval(() => setNow(new Date()), 30000);
@@ -608,27 +679,41 @@ export default function TickTickList({ config = {}, style = {} }) {
     (async () => {
       const resolved = [];
       for (const img of images) {
+        const storeKey = note.id + ':' + img.src;
+        const cachedUrl = readImage(storeKey);
+        if (cachedUrl) {
+          resolved.push({ alt: img.alt, url: cachedUrl });
+          continue;
+        }
         const candidates = imageCandidates(img.src, note.projectId, note.id);
-        let url = /^https?:\/\//i.test(img.src) ? img.src : null;
+        let url = null;
         for (const candidate of candidates) {
-          if (/^https?:\/\//i.test(img.src) && candidate === img.src) continue;
           try {
             const res = await pluginFetch('ticktick', {
               url: candidate,
               secretInjections: { header: { Authorization: 'Bearer {{api_token}}' } },
-              cacheTtlMs: 300000,
+              cacheTtlMs: 86400000,
             });
             if (!res.ok) continue;
             const blob = await res.blob();
             if (blob && blob.size) {
-              url = URL.createObjectURL(blob);
+              url = await blobToDataUrl(blob);
+              writeImage(storeKey, url);
               break;
             }
           } catch {}
         }
+        if (!url && /^https?:\/\//i.test(img.src)) url = img.src;
         if (url) resolved.push({ alt: img.alt, url });
       }
-      if (!cancelled) setStickyImages((prev) => ({ ...prev, [note.id]: resolved }));
+      if (!cancelled && resolved.length) {
+        setStickyImages((prev) => {
+          const next = { ...prev, [note.id]: resolved };
+          const cached = readCache(dataKey) || {};
+          writeCache(dataKey, { ...cached, images: next });
+          return next;
+        });
+      }
     })();
     return () => { cancelled = true; };
   }, [viewMode, stickyIndex, stickyNotes]);
