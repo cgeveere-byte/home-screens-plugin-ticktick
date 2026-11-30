@@ -23,7 +23,7 @@ const StickyNoteIcon = ({ size = 12, style = {} }) => (
 );
 
 const { pluginFetch } = window.__HS_SDK__ || {};
-const VERSION = '1.0.36b';
+const VERSION = '1.0.37.1b';
 
 function formatRelative(iso, now) {
   if (!iso || !now) return null;
@@ -987,11 +987,25 @@ export default function TickTickList({ config = {}, style = {} }) {
             }}
           />
         )}
-        <span style={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere' }}>
+        <span style={{ 
+          flex: 1, 
+          minWidth: 0, 
+          overflowWrap: viewMode === 'kanban' ? 'break-word' : 'anywhere',
+          wordBreak: viewMode === 'kanban' ? 'normal' : undefined,
+          display: viewMode === 'kanban' ? 'flex' : undefined,
+          flexDirection: viewMode === 'kanban' ? 'column' : undefined,
+          gap: viewMode === 'kanban' ? 2 : undefined,
+        }}>
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
             {hasNote && viewMode !== 'sticky' && <StickyNoteIcon size={12} style={{ opacity: 0.55, flexShrink: 0 }} />}
             {t.title || '(untitled)'}
           </span>
+          {viewMode === 'kanban' && due && (
+            <span style={{ opacity: 0.55, fontSize: '0.75em' }}>
+              {due}
+              {relative && <span style={{ marginLeft: 4 }}>({relative})</span>}
+            </span>
+          )}
           {Array.isArray(t._children) && t._children.length > 0 && (
             <div style={{ marginTop: 4, paddingLeft: 14, borderLeft: '2px solid rgba(255,255,255,0.12)' }}>
               {t._children.map((child) => (
@@ -1023,7 +1037,7 @@ export default function TickTickList({ config = {}, style = {} }) {
         {timeLabel && (
           <span style={{ opacity: overdue ? 0.4 : 0.65, fontSize: '0.8em', whiteSpace: 'nowrap' }}>{timeLabel}</span>
         )}
-        {due && viewMode !== 'agenda' && (
+        {due && viewMode !== 'agenda' && viewMode !== 'kanban' && (
           <span style={{ opacity: 0.55, fontSize: '0.8em', whiteSpace: 'nowrap' }}>
             {due}
             {relative && <span style={{ marginLeft: 4 }}>({relative})</span>}
