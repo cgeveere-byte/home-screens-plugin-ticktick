@@ -3,7 +3,7 @@ import QRCode from 'qrcode';
 import { hostFrameStyle } from './host-style';
 
 const { pluginFetch } = window.__HS_SDK__ || {};
-const VERSION = '1.0.27';
+const VERSION = '1.0.28';
 
 function formatDate(iso) {
   if (!iso) return null;
@@ -136,13 +136,21 @@ function QrSvg({ data, color }) {
     return null;
   }
   if (!size) return null;
+  const pad = 2;
   return (
     <svg
-      viewBox={`0 0 ${size} ${size}`}
-      width="168"
-      height="168"
+      viewBox={`${-pad} ${-pad} ${size + pad * 2} ${size + pad * 2}`}
+      preserveAspectRatio="xMidYMid meet"
       shapeRendering="crispEdges"
-      style={{ display: 'block', margin: '8px auto', maxWidth: '70%' }}
+      style={{
+        display: 'block',
+        width: '100%',
+        height: '100%',
+        maxWidth: '100%',
+        maxHeight: '100%',
+        flex: '1 1 auto',
+        minHeight: 0,
+      }}
       aria-label={data}
     >
       <g fill={color || '#1c1917'}>
