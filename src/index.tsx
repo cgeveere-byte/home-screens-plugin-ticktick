@@ -23,7 +23,7 @@ const StickyNoteIcon = ({ size = 12, style = {} }) => (
 );
 
 const { pluginFetch } = window.__HS_SDK__ || {};
-const VERSION = '1.0.38.1b';
+const VERSION = '1.0.39b';
 
 function formatRelative(iso, now) {
   if (!iso || !now) return null;
@@ -62,7 +62,7 @@ function formatDate(iso) {
   if (!iso) return null;
   try {
     const d = new Date(iso);
-    return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+    return `${d.getMonth() + 1}/${d.getDate()}`;
   } catch {
     return null;
   }
