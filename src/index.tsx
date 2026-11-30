@@ -23,7 +23,7 @@ const StickyNoteIcon = ({ size = 12, style = {} }) => (
 );
 
 const { pluginFetch } = window.__HS_SDK__ || {};
-const VERSION = '1.0.40.3b';
+const VERSION = '1.0.40.4b';
 
 function formatRelative(iso, now) {
   if (!iso || !now) return null;
@@ -192,7 +192,13 @@ function stablePaletteIndexes(tasks) {
 }
 
 
-function parseNoteBlocks(raw) {
+function isJunkStickyText(raw) {
+  const t = String(raw || '').trim();
+  if (!t) return true;
+  if (/^[0oO]$/.test(t)) return true;
+  if (t.length === 1 && !/[a-zA-Z]/.test(t)) return true;
+  return false;
+}
   const text = String(raw || '');
   const re = /!\[([^\]]*)\]\(([^)]+)\)|<img[^>]*src=["']([^"']+)["'][^>]*>|QR:\\?\[\\?\[([\s\S]*?)\\?\]\\?\]/gi;
   const blocks = [];
@@ -1244,13 +1250,12 @@ export default function TickTickList({ config = {}, style = {} }) {
             const body = String(note.content || note.desc || '').trim();
             const blocks = parseNoteBlocks(body).filter((b) => {
               if (b.type !== 'text') return true;
-              const t = String(b.text || '').trim();
-              return t && t !== '0';
+              return !isJunkStickyText(b.text);
             });
             const resolved = stickyImages[note.id] || [];
             const items = (Array.isArray(note.items) ? note.items : [])
               .map((it) => String(it.title || '').trim())
-              .filter((t) => t && t !== '0');
+              .filter((t) => !isJunkStickyText(t));
             const hasBody = blocks.some((b) => (b.type === 'text' ? b.text.trim() : true)) || items.length;
             return (
               <>
@@ -1265,8 +1270,8 @@ export default function TickTickList({ config = {}, style = {} }) {
                     <div style={{ flex: 1, minWidth: 0 }}>
                 {blocks.map((block, i) => {
                   if (block.type === 'text') {
-                    if (!block.text) return null;
-                    return <div key={i} style={{ whiteSpace: 'pre-wrap' }}>{block.text}</div>;
+                    if (isJunkStickyText(block.text)) return null;
+                    return <div key={i} style={{ whiteSpace: 'pre-wrap' }}>{String(block.text).trim()}</div>;
                   }
                   if (block.type === 'qr') return <QrSvg key={i} data={block.data} color={stickyTextColor || '#1c1917'} />;
                   const hit = resolved.find((img) => img.src === block.src);
