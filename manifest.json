@@ -1,7 +1,7 @@
 {
   "id": "ticktick",
   "name": "TickTick",
-  "version": "1.0.34",
+  "version": "1.0.35",
   "description": "Show a TickTick list or project with empty checkboxes. Place multiple instances for different lists.",
   "author": "You",
   "license": "MIT",
@@ -38,7 +38,9 @@
     "stickyColor": "#fef08a",
     "stickyTextColor": "#1c1917",
     "stickyFontSize": 1.1,
-    "stickyShowTitle": true
+    "stickyShowTitle": true,
+    "kanbanSort": "none",
+    "kanbanSorts": ""
   },
   "defaultSize": {
     "w": 360,
@@ -126,7 +128,22 @@
         "minimum": 1,
         "maximum": 100
       },
-      "showDue": {
+      "kanbanSort": {
+        "type": "string",
+        "title": "Kanban sort",
+        "description": "Default sort for every column: none, alpha, created, priority, due.",
+        "enum": ["none", "alpha", "created", "priority", "due"],
+        "default": "none",
+        "ui:showWhen": { "field": "viewMode", "equals": "kanban" }
+      },
+      "kanbanSorts": {
+        "type": "string",
+        "title": "Per-column sort",
+        "description": "One per line: Column Name: mode. Overrides the default. Modes: alpha, created, priority, due.",
+        "default": "",
+        "ui:widget": "textarea",
+        "ui:showWhen": { "field": "viewMode", "equals": "kanban" }
+      },
         "type": "boolean",
         "title": "Show due dates",
         "default": true

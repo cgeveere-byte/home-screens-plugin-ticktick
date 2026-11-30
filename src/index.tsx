@@ -4,7 +4,7 @@ import { StickyNote } from 'lucide-react';
 import { hostFrameStyle } from './host-style';
 
 const { pluginFetch } = window.__HS_SDK__ || {};
-const VERSION = '1.0.34';
+const VERSION = '1.0.35';
 
 function formatRelative(iso, now) {
   if (!iso || !now) return null;
@@ -357,6 +357,26 @@ function isCompleted(task) {
   return s === 2 || s === 1;
 }
 
+function sortTasks(list, mode) {
+  const arr = [...list];
+  const m = String(mode || 'none').toLowerCase();
+  if (m === 'alpha' || m === 'alphabetical') arr.sort((a, b) => String(a.title || '').localeCompare(String(b.title || '')));
+  else if (m === 'created') arr.sort((a, b) => String(b.createdTime || b.created || '').localeCompare(String(a.createdTime || a.created || '')));
+  else if (m === 'priority') arr.sort((a, b) => (b.priority || 0) - (a.priority || 0));
+  else if (m === 'due') arr.sort((a, b) => String(a.dueDate || a.startDate || '9999').localeCompare(String(b.dueDate || b.startDate || '9999')));
+  return arr;
+}
+
+function parseColumnMap(raw) {
+  const map = {};
+  String(raw || '').split('\n').map((s) => s.trim()).filter(Boolean).forEach((line) => {
+    const idx = line.indexOf(':');
+    if (idx <= 0) return;
+    map[line.slice(0, idx).trim().toLowerCase()] = line.slice(idx + 1).trim();
+  });
+  return map;
+}
+
 function buildQrUrl(projectId, tagFilter, idList) {
   if (projectId && projectId.trim().toLowerCase() !== 'all' && idList.length === 0) {
     return `https://ticktick.com/#p/${encodeURIComponent(projectId.trim())}/tasks`;
@@ -398,6 +418,8 @@ export default function TickTickList({ config = {}, style = {} }) {
     stickyTextColor = '#1c1917',
     stickyFontSize = 1.1,
     stickyShowTitle = true,
+    kanbanSort = 'none',
+    kanbanSorts = '',
   } = config;
 
   const dataKey = cacheKey({ viewMode, projectId, tagFilter, projectIds, stickyTaskIds, showCompleted, hideOverdue });
@@ -1394,7 +1416,11 @@ export default function TickTickList({ config = {}, style = {} }) {
         </div>
       ) : viewMode === 'kanban' && columns.length > 0 && !isAllProjects ? (
         <div style={{ flex: 1, display: 'flex', gap: 12, overflow: 'auto', paddingBottom: 4 }}>
-          {columns.map((col) => (
+          {columns.map((col) => {
+            const colSorts = parseColumnMap(kanbanSorts);
+            const mode = colSorts[String(col.name || '').toLowerCase()] || kanbanSort;
+            const colTasks = sortTasks(tasksByColumn[col.id] || [], mode);
+            return (
             <div
               key={col.id}
               style={{
@@ -1412,12 +1438,13 @@ export default function TickTickList({ config = {}, style = {} }) {
               <div style={{ fontWeight: 600, fontSize: '0.85em', opacity: 0.8, marginBottom: 4 }}>
                 {col.name}
               </div>
-              {(tasksByColumn[col.id] || []).map(renderTask)}
-              {(tasksByColumn[col.id] || []).length === 0 && (
+              {colTasks.map(renderTask)}
+              {colTasks.length === 0 && (
                 <div style={{ opacity: 0.4, fontSize: '0.8em' }}>Empty</div>
               )}
             </div>
-          ))}
+            );
+          })}
           {unassigned.length > 0 && (
             <div
               style={{
