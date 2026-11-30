@@ -4,7 +4,7 @@ import { StickyNote } from 'lucide-react';
 import { hostFrameStyle } from './host-style';
 
 const { pluginFetch } = window.__HS_SDK__ || {};
-const VERSION = '1.0.42';
+const VERSION = '1.0.43';
 
 function formatRelative(iso, now) {
   if (!iso || !now) return null;
@@ -428,6 +428,7 @@ export default function TickTickList({ config = {}, style = {} }) {
     stickyTextColor = '#1c1917',
     stickyFontSize = 1.1,
     stickyShowTitle = true,
+    stickyRotatingPalette = false,
     kanbanSort = 'none',
     kanbanSorts = '',
     kanbanScrollSpeed = 0,
@@ -1153,7 +1154,7 @@ export default function TickTickList({ config = {}, style = {} }) {
       {viewMode === 'sticky' ? (() => {
         const note = stickyNotes[stickyIndex] || stickyNotes[0];
         const body = note ? (note.content || note.desc || '') : '';
-        const noteColor = colorFromNote(body) || stickyColor || '#fef08a';
+        const noteColor = colorFromNote(body) || (stickyRotatingPalette && note ? ROTATING_PALETTE[paletteIndexFor(note.id)] : null) || stickyColor || '#fef08a';
         return (
         <div
           style={{
