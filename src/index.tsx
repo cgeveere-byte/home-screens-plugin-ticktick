@@ -2,7 +2,7 @@ import React, { useEffect, useState, useRef } from 'react';
 import { hostFrameStyle } from './host-style';
 
 const { pluginFetch } = window.__HS_SDK__ || {};
-const VERSION = '1.0.20';
+const VERSION = '1.0.21';
 
 function formatDate(iso) {
   if (!iso) return null;
@@ -39,6 +39,26 @@ const ROTATING_PALETTE = [
   '#7dd3fc', // light blue
   '#fb923c', // orange
 ];
+
+
+function paletteIndexFor(id) {
+  const s = String(id || '');
+  let h = 0;
+  for (let i = 0; i < s.length; i++) h = (h * 33 + s.charCodeAt(i)) >>> 0;
+  return ROTATING_PALETTE.length ? h % ROTATING_PALETTE.length : 0;
+}
+
+function stablePaletteIndexes(tasks) {
+  const out = {};
+  let prev = -1;
+  tasks.forEach((t) => {
+    let idx = paletteIndexFor(t.id);
+    if (idx === prev) idx = (idx + 1) % ROTATING_PALETTE.length;
+    out[t.id] = idx;
+    prev = idx;
+  });
+  return out;
+}
 
 function formatCountdown(iso, now) {
   if (!iso || !now) return null;
@@ -892,7 +912,9 @@ export default function TickTickList({ config = {}, style = {} }) {
                 return lines;
               })()}
 
-              {timedTasks.map((t) => {
+              {(() => {
+                const paletteIndexes = useRotatingPalette ? stablePaletteIndexes(timedTasks) : {};
+                return timedTasks.map((t) => {
                 const start = new Date(t.startDate);
                 const end = t.dueDate ? new Date(t.dueDate) : new Date(start.getTime() + 45 * 60000);
                 const sMin = (start - windowStart) / 60000;
@@ -903,9 +925,8 @@ export default function TickTickList({ config = {}, style = {} }) {
                 const prio = t.priority || 0;
                 const priorityCol = priorityColor(prio);
                 const projectColor = projectColorMap[t.projectId] || '#60a5fa';
-                const taskIndex = timedTasks.indexOf(t);
                 const paletteColor = useRotatingPalette
-                  ? ROTATING_PALETTE[taskIndex % ROTATING_PALETTE.length]
+                  ? ROTATING_PALETTE[paletteIndexes[t.id] ?? 0]
                   : null;
                 const bgColor = paletteColor || (priorityCol !== 'transparent' ? priorityCol : projectColor);
                 const leftBarColor = priorityCol !== 'transparent' ? priorityCol : (paletteColor || projectColor);
@@ -1003,7 +1024,8 @@ export default function TickTickList({ config = {}, style = {} }) {
                     </div>
                   </div>
                 );
-              })}
+              });
+              })()}
 
               <div
                 style={{
