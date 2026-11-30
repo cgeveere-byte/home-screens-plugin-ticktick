@@ -1,9 +1,10 @@
 import React, { useEffect, useState, useRef } from 'react';
 import QRCode from 'qrcode';
+import { StickyNote } from 'lucide-react';
 import { hostFrameStyle } from './host-style';
 
 const { pluginFetch } = window.__HS_SDK__ || {};
-const VERSION = '1.0.31';
+const VERSION = '1.0.32';
 
 function formatDate(iso) {
   if (!iso) return null;
@@ -658,7 +659,23 @@ export default function TickTickList({ config = {}, style = {} }) {
         return da.localeCompare(db);
       });
 
-      const shown = allTasks.slice(0, maxItems);
+      const byId = {};
+      allTasks.forEach((t) => { if (t && t.id) byId[t.id] = t; });
+      const childrenByParent = {};
+      allTasks.forEach((t) => {
+        const pid = t.parentId || t.parent_id;
+        if (pid && byId[pid]) {
+          if (!childrenByParent[pid]) childrenByParent[pid] = [];
+          childrenByParent[pid].push(t);
+        }
+      });
+      const topLevel = allTasks.filter((t) => {
+        const pid = t.parentId || t.parent_id;
+        return !(pid && byId[pid]);
+      });
+      topLevel.forEach((t) => { t._children = childrenByParent[t.id] || []; });
+
+      const shown = topLevel.slice(0, maxItems);
       const synced = new Date();
       setTasks(shown);
       setColumns(allColumns.sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0)));
@@ -891,7 +908,33 @@ export default function TickTickList({ config = {}, style = {} }) {
             }}
           />
         )}
-        <span style={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere' }}>{t.title || '(untitled)'}</span>
+        <span style={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere' }}>
+          {t.title || '(untitled)'}
+          {Array.isArray(t._children) && t._children.length > 0 && (
+            <div style={{ marginTop: 4, paddingLeft: 14, borderLeft: '2px solid rgba(255,255,255,0.12)' }}>
+              {t._children.map((child) => (
+                <div key={child.id} style={{ display: 'flex', alignItems: 'flex-start', gap: 6, opacity: isCompleted(child) ? 0.5 : 0.9, marginTop: 3 }}>
+                  <span style={{ width: 11, height: 11, marginTop: 2, border: '1.5px solid currentColor', borderRadius: 2, flexShrink: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 8 }}>
+                    {isCompleted(child) ? '✓' : ''}
+                  </span>
+                  <span style={{ flex: 1, minWidth: 0 }}>{child.title || '(untitled)'}</span>
+                </div>
+              ))}
+            </div>
+          )}
+          {Array.isArray(t.items) && t.items.length > 0 && (
+            <div style={{ marginTop: 4, paddingLeft: 14, borderLeft: '2px solid rgba(255,255,255,0.12)' }}>
+              {t.items.map((it, i) => (
+                <div key={it.id || i} style={{ display: 'flex', alignItems: 'flex-start', gap: 6, opacity: it.status === 1 || it.status === 2 ? 0.5 : 0.9, marginTop: 3 }}>
+                  <span style={{ width: 11, height: 11, marginTop: 2, border: '1.5px solid currentColor', borderRadius: 2, flexShrink: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 8 }}>
+                    {it.status === 1 || it.status === 2 ? '✓' : ''}
+                  </span>
+                  <span style={{ flex: 1, minWidth: 0 }}>{it.title || '(item)'}</span>
+                </div>
+              ))}
+            </div>
+          )}
+        </span>
         {countdown && (
           <span style={{ opacity: overdue ? 0.4 : 0.75, fontSize: '0.8em', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>{countdown}</span>
         )}
