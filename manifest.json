@@ -1,7 +1,7 @@
 {
   "id": "ticktick",
   "name": "TickTick",
-  "version": "1.0.24",
+  "version": "1.0.25",
   "description": "Show a TickTick list or project with empty checkboxes. Place multiple instances for different lists.",
   "author": "You",
   "license": "MIT",
@@ -54,6 +54,13 @@
       "description": "From TickTick web: Avatar \u2192 Settings \u2192 Account \u2192 API Token",
       "required": true,
       "placeholder": "tp_..."
+    },
+    {
+      "key": "session_cookie",
+      "label": "TickTick session cookie (images)",
+      "description": "Optional. Needed for pictures attached inside notes. In a browser logged into ticktick.com: DevTools \u2192 Application \u2192 Cookies \u2192 ticktick.com \u2192 copy the value of the cookie named t.",
+      "required": false,
+      "placeholder": "t cookie value"
     }
   ],
   "allowedDomains": [

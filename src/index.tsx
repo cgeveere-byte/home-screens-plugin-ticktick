@@ -2,7 +2,7 @@ import React, { useEffect, useState, useRef } from 'react';
 import { hostFrameStyle } from './host-style';
 
 const { pluginFetch } = window.__HS_SDK__ || {};
-const VERSION = '1.0.24';
+const VERSION = '1.0.25';
 
 function formatDate(iso) {
   if (!iso) return null;
@@ -691,7 +691,12 @@ export default function TickTickList({ config = {}, style = {} }) {
           try {
             const res = await pluginFetch('ticktick', {
               url: candidate,
-              secretInjections: { header: { Authorization: 'Bearer {{api_token}}' } },
+              secretInjections: {
+                header: {
+                  Authorization: 'Bearer {{api_token}}',
+                  Cookie: 't={{session_cookie}}',
+                },
+              },
               cacheTtlMs: 86400000,
             });
             if (!res.ok) continue;
