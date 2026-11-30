@@ -1315,20 +1315,14 @@ export default function TickTickList({ config = {}, style = {} }) {
                     userSelect: 'text',
                     WebkitUserSelect: 'text',
                     opacity: 0.7,
-                    maxHeight: 120,
+                    maxHeight: 160,
                     overflow: 'auto',
                     background: 'rgba(0,0,0,0.08)',
                     padding: 6,
                     borderRadius: 4,
                   }}
                 >
-                  {JSON.stringify({
-                    content: note.content,
-                    desc: note.desc,
-                    items: note.items,
-                    status: note.status,
-                    title: note.title,
-                  }, null, 2)}
+                  {JSON.stringify(note, null, 2)}
                 </div>
               </>
             );
