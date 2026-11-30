@@ -23,7 +23,7 @@ const StickyNoteIcon = ({ size = 12, style = {} }) => (
 );
 
 const { pluginFetch } = window.__HS_SDK__ || {};
-const VERSION = '1.0.40.1b';
+const VERSION = '1.0.40.2b';
 
 function formatRelative(iso, now) {
   if (!iso || !now) return null;
@@ -65,17 +65,32 @@ function formatModified(isoOrMs) {
       ? new Date(Number(isoOrMs))
       : new Date(isoOrMs);
     if (Number.isNaN(d.getTime())) return null;
-    return d.toLocaleString(undefined, {
-      month: 'short',
-      day: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-      hour12: false,
-    });
+    const hh = String(d.getHours()).padStart(2, '0');
+    const mm = String(d.getMinutes()).padStart(2, '0');
+    const mo = d.getMonth() + 1;
+    const da = d.getDate();
+    return `${hh}:${mm}, ${mo}/${da}`;
   } catch {
     return null;
   }
 }
+
+const PencilLineIcon = ({ size = 12, style = {} }) => (
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    style={{ flexShrink: 0, ...style }}
+  >
+    <path d="M12 20h9" />
+    <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
+  </svg>
+);
 
 function formatDate(iso) {
   if (!iso) return null;
@@ -1300,7 +1315,12 @@ export default function TickTickList({ config = {}, style = {} }) {
             {(() => {
               const note = stickyNotes[stickyIndex] || stickyNotes[0];
               const mod = note && formatModified(note.modifiedTime || note.modified || note.updatedTime);
-              return mod ? <span>Updated {mod}</span> : null;
+              return mod ? (
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3 }}>
+                  <PencilLineIcon size={11} style={{ opacity: 0.8 }} />
+                  {mod}
+                </span>
+              ) : null;
             })()}
             {lastSynced && <span>Synced {formatTime(lastSynced)}</span>}
           </div>
