@@ -23,7 +23,7 @@ const StickyNoteIcon = ({ size = 12, style = {} }) => (
 );
 
 const { pluginFetch } = window.__HS_SDK__ || {};
-const VERSION = '1.0.40.9b';
+const VERSION = '1.0.40.10b';
 
 function formatRelative(iso, now) {
   if (!iso || !now) return null;
@@ -874,6 +874,18 @@ export default function TickTickList({ config = {}, style = {} }) {
   }, [viewMode, kanbanScrollSpeed, kanbanScrollSpeeds, columns]);
 
   const stickyNotes = viewMode === 'sticky' ? tasks : [];
+  const stickyRef = useRef(null);
+  useEffect(() => {
+    if (viewMode !== 'sticky' || !stickyRef.current) return;
+    const root = stickyRef.current;
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    const toClear = [];
+    let node;
+    while ((node = walker.nextNode())) {
+      if (/^[0oO]$/.test((node.textContent || '').trim())) toClear.push(node);
+    }
+    toClear.forEach((n) => { n.textContent = ''; });
+  });
   useEffect(() => {
     if (stickyIndex >= stickyNotes.length) setStickyIndex(0);
   }, [stickyNotes.length]);
@@ -1226,6 +1238,7 @@ export default function TickTickList({ config = {}, style = {} }) {
 
       {viewMode === 'sticky' ? (
         <div
+          ref={stickyRef}
           style={{
             flex: 1,
             minHeight: 0,
