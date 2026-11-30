@@ -2,7 +2,7 @@ import React, { useEffect, useState, useRef } from 'react';
 import { hostFrameStyle } from './host-style';
 
 const { pluginFetch } = window.__HS_SDK__ || {};
-const VERSION = '1.0.19';
+const VERSION = '1.0.20';
 
 function formatDate(iso) {
   if (!iso) return null;
@@ -918,6 +918,7 @@ export default function TickTickList({ config = {}, style = {} }) {
                 // Pin the label to the top of the still-visible slice.
                 // The block's overflow clips it once that slice is shorter than the text.
                 const labelTop = Math.max(2, 2 - top);
+                const clippedTop = top < 0;
 
                 return (
                   <div
@@ -932,7 +933,7 @@ export default function TickTickList({ config = {}, style = {} }) {
                       borderLeft: `3px solid ${completed ? '#6b7280' : leftBarColor}`,
                       border: completed ? '1px solid rgba(156,163,175,0.35)' : `1px solid ${bgColor}55`,
                       borderLeftWidth: 3,
-                      borderRadius: 4,
+                      borderRadius: clippedTop ? '0 0 4px 4px' : 4,
                       fontSize: '0.8em',
                       overflow: 'hidden',
                       boxSizing: 'border-box',
@@ -942,6 +943,19 @@ export default function TickTickList({ config = {}, style = {} }) {
                       lineHeight: 1.2,
                     }}
                   >
+                    {clippedTop && (
+                      <div
+                        style={{
+                          position: 'absolute',
+                          left: 0,
+                          right: 0,
+                          top: -top,
+                          borderTop: '2px dotted rgba(255,255,255,0.9)',
+                          pointerEvents: 'none',
+                          zIndex: 2,
+                        }}
+                      />
+                    )}
                     <div
                       style={{
                         position: 'absolute',
