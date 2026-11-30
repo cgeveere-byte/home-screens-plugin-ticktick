@@ -4,7 +4,7 @@ import { StickyNote } from 'lucide-react';
 import { hostFrameStyle } from './host-style';
 
 const { pluginFetch } = window.__HS_SDK__ || {};
-const VERSION = '1.0.39';
+const VERSION = '1.0.40';
 
 function formatRelative(iso, now) {
   if (!iso || !now) return null;
@@ -1349,6 +1349,20 @@ export default function TickTickList({ config = {}, style = {} }) {
                 const completed = isCompleted(t);
                 const titleText = t.title || '(untitled)';
                 const timeStr = `${formatTimeOnly(t.startDate)}${t.dueDate && t.dueDate !== t.startDate ? `–${formatTimeOnly(t.dueDate)}` : ''}`;
+                const started = start <= now && end > now;
+                const isNext = !started && start > now && timedTasks.every((o) => {
+                  if (o.id === t.id) return true;
+                  const os = new Date(o.startDate);
+                  return os <= now || os >= start;
+                });
+                let remain = '';
+                if (started) {
+                  const left = Math.max(0, Math.round((end - now) / 60000));
+                  remain = left < 60 ? `${left}m left` : `${Math.floor(left / 60)}h ${left % 60}m left`;
+                } else if (isNext) {
+                  const until = Math.max(0, Math.round((start - now) / 60000));
+                  remain = until < 60 ? `in ${until}m` : `in ${Math.floor(until / 60)}h ${until % 60}m`;
+                }
                 const shortBlock = height < 44;
                 const longTitle = titleText.length > 22;
                 const timeOnSameLine = shortBlock || !longTitle;
@@ -1429,13 +1443,13 @@ export default function TickTickList({ config = {}, style = {} }) {
                       </div>
                       {timeOnSameLine && (
                         <div style={{ marginLeft: 'auto', opacity: 0.75, fontSize: '0.85em', whiteSpace: 'nowrap', flexShrink: 0 }}>
-                          {timeStr}
+                          {timeStr}{remain && <span style={{ marginLeft: 4, opacity: 0.9 }}>{remain}</span>}
                         </div>
                       )}
                     </div>
                     {!timeOnSameLine && (
                       <div style={{ alignSelf: 'flex-end', opacity: 0.75, fontSize: '0.85em', whiteSpace: 'nowrap', marginTop: 1 }}>
-                        {timeStr}
+                        {timeStr}{remain && <span style={{ marginLeft: 4, opacity: 0.9 }}>{remain}</span>}
                       </div>
                     )}
                     </div>
