@@ -2,7 +2,7 @@ import React, { useEffect, useState, useRef } from 'react';
 import { hostFrameStyle } from './host-style';
 
 const { pluginFetch } = window.__HS_SDK__ || {};
-const VERSION = '1.0.21';
+const VERSION = '1.0.22';
 
 function formatDate(iso) {
   if (!iso) return null;
@@ -30,6 +30,7 @@ function priorityColor(p) {
   if (p >= 1) return '#3b82f6';
   return 'transparent';
 }
+const stickyLookupCache = { at: 0, tasks: {} };
 const ROTATING_PALETTE = [
   '#60a5fa', // blue
   '#2dd4bf', // teal
@@ -447,85 +448,76 @@ export default function TickTickList({ config = {}, style = {} }) {
         const stillMissing = wantedIds.filter((id) => !have.has(id));
         if (stillMissing.length) {
           const remaining = new Set(stillMissing);
-          const absorb = (rows) => {
-            (Array.isArray(rows) ? rows : []).forEach((t) => {
-              const id = String(t && t.id || '').toLowerCase();
-              if (id && remaining.has(id)) {
-                allTasks.push(t);
-                remaining.delete(id);
-                have.add(id);
-              }
-            });
-          };
-          const auth = { header: { Authorization: 'Bearer {{api_token}}' } };
+          const fresh = Date.now() - stickyLookupCache.at < 120000;
+          stillMissing.forEach((id) => {
+            const cached = stickyLookupCache.tasks[id];
+            if (cached) {
+              allTasks.push(cached);
+              remaining.delete(id);
+              have.add(id);
+            }
+          });
 
-          // Inbox is not in the project list. The API accepts the id "inbox".
-          for (const id of [...remaining]) {
-            try {
+          if (remaining.size && !fresh) {
+            const absorb = (rows) => {
+              (Array.isArray(rows) ? rows : []).forEach((t) => {
+                const id = String(t && t.id || '').toLowerCase();
+                if (!id) return;
+                stickyLookupCache.tasks[id] = t;
+                if (remaining.has(id)) {
+                  allTasks.push(t);
+                  remaining.delete(id);
+                  have.add(id);
+                }
+              });
+            };
+            const auth = { header: { Authorization: 'Bearer {{api_token}}' } };
+            const post = async (url, body) => {
               const res = await pluginFetch('ticktick', {
-                url: `https://api.ticktick.com/open/v1/project/inbox/task/${encodeURIComponent(id)}`,
+                url,
+                method: 'POST',
+                payload: JSON.stringify(body),
+                headers: { 'Content-Type': 'application/json' },
                 secretInjections: auth,
-                cacheTtlMs: 0,
+                cacheTtlMs: 120000,
               });
-              if (res.ok) absorb([await res.json()]);
-            } catch {}
-          }
-          if (remaining.size) {
-            try {
-              const inboxRes = await pluginFetch('ticktick', {
-                url: 'https://api.ticktick.com/open/v1/project/inbox/data',
-                secretInjections: auth,
-                cacheTtlMs: 0,
-              });
-              if (inboxRes.ok) absorb((await inboxRes.json()).tasks);
-            } catch {}
-          }
+              if (res.status === 429) throw new Error('Rate limited (429). Wait a minute.');
+              if (!res.ok) return [];
+              const data = await res.json();
+              if (Array.isArray(data)) return data;
+              if (data && Array.isArray(data.tasks)) return data.tasks;
+              return [];
+            };
 
-          if (remaining.size) {
-            try {
+            // One call for every open and completed task, including inbox.
+            absorb(await post('https://api.ticktick.com/open/v1/task/filter', {
+              status: [0, 2],
+            }));
+
+            if (remaining.size) {
               const projRes = await pluginFetch('ticktick', {
                 url: 'https://api.ticktick.com/open/v1/project',
                 secretInjections: auth,
-                cacheTtlMs: 60000,
+                cacheTtlMs: 300000,
               });
               const projects = projRes.ok ? (await projRes.json()) || [] : [];
-              const ordered = (Array.isArray(projects) ? projects : []).slice().sort((a, b) => {
-                const an = String(a.kind || '').toUpperCase() === 'NOTE' ? 0 : 1;
-                const bn = String(b.kind || '').toUpperCase() === 'NOTE' ? 0 : 1;
-                return an - bn;
-              });
-              for (const proj of ordered) {
-                if (remaining.size === 0) break;
-                if (!proj || !proj.id) continue;
-                const dataRes = await pluginFetch('ticktick', {
-                  url: `https://api.ticktick.com/open/v1/project/${encodeURIComponent(proj.id)}/data`,
-                  secretInjections: auth,
-                  cacheTtlMs: 0,
-                });
-                if (!dataRes.ok) continue;
-                absorb((await dataRes.json()).tasks);
-              }
-            } catch {}
-          }
+              const projectIds = (Array.isArray(projects) ? projects : []).map((p) => p.id).filter(Boolean);
+              if (!projectIds.includes('inbox')) projectIds.push('inbox');
+              absorb(await post('https://api.ticktick.com/open/v1/task/filter', {
+                status: [0, 2],
+                projectIds,
+              }));
+            }
 
-          // Open project data omits completed tasks. Check those too.
-          if (remaining.size) {
-            try {
-              const end = new Date();
-              const start = new Date(end.getTime() - 120 * 24 * 3600000);
-              const cRes = await pluginFetch('ticktick', {
-                url: 'https://api.ticktick.com/open/v1/task/completed',
-                method: 'POST',
-                payload: JSON.stringify({
-                  startDate: start.toISOString(),
-                  endDate: end.toISOString(),
-                }),
-                headers: { 'Content-Type': 'application/json' },
-                secretInjections: auth,
-                cacheTtlMs: 0,
-              });
-              if (cRes.ok) absorb(await cRes.json());
-            } catch {}
+            if (remaining.size) {
+              for (const id of [...remaining]) {
+                absorb(await post('https://api.ticktick.com/open/v1/task/search', {
+                  keywords: id,
+                  status: [0, 2],
+                }));
+              }
+            }
+            stickyLookupCache.at = Date.now();
           }
         }
 
