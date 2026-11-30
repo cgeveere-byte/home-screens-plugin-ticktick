@@ -2,7 +2,7 @@ import React, { useEffect, useState, useRef } from 'react';
 import { hostFrameStyle } from './host-style';
 
 const { pluginFetch } = window.__HS_SDK__ || {};
-const VERSION = '1.0.22';
+const VERSION = '1.0.23';
 
 function formatDate(iso) {
   if (!iso) return null;
@@ -59,6 +59,36 @@ function stablePaletteIndexes(tasks) {
     prev = idx;
   });
   return out;
+}
+
+
+function parseNoteContent(raw) {
+  const text = String(raw || '');
+  const images = [];
+  const cleaned = text
+    .replace(/!\[([^\]]*)\]\(([^)]+)\)/g, (_, alt, src) => {
+      images.push({ alt: alt || '', src: String(src || '').trim() });
+      return '';
+    })
+    .replace(/<img[^>]*src=["']([^"']+)["'][^>]*>/gi, (_, src) => {
+      images.push({ alt: '', src: String(src || '').trim() });
+      return '';
+    });
+  return { text: cleaned.replace(/\n{3,}/g, '\n\n').trim(), images };
+}
+
+function imageCandidates(src, projectId, taskId) {
+  const raw = String(src || '').trim();
+  if (!raw) return [];
+  if (/^https?:\/\//i.test(raw)) return [raw];
+  if (raw.startsWith('//')) return ['https:' + raw];
+  const attachmentId = raw.split('/')[0];
+  const urls = [];
+  if (projectId && taskId && attachmentId) {
+    urls.push(`https://api.ticktick.com/api/v1/attachment/${encodeURIComponent(projectId)}/${encodeURIComponent(taskId)}/${encodeURIComponent(attachmentId)}?action=download`);
+    urls.push(`https://api.ticktick.com/open/v1/attachment/${encodeURIComponent(projectId)}/${encodeURIComponent(taskId)}/${encodeURIComponent(attachmentId)}`);
+  }
+  return urls;
 }
 
 function formatCountdown(iso, now) {
@@ -267,6 +297,7 @@ export default function TickTickList({ config = {}, style = {} }) {
   const stickyIdFilter = parseTagFilter(stickyTaskIds);
   const stickyDurationMap = parseStickyDurations(stickyDurations);
   const [stickyIndex, setStickyIndex] = useState(0);
+  const [stickyImages, setStickyImages] = useState({});
   const isAllProjects = projectId.trim().toLowerCase() === 'all';
   const idList = projectIds.split(',').map((s) => s.trim()).filter(Boolean);
 
@@ -568,6 +599,41 @@ export default function TickTickList({ config = {}, style = {} }) {
   }, [stickyNotes.length]);
 
   useEffect(() => {
+    if (viewMode !== 'sticky') return;
+    const note = stickyNotes[stickyIndex] || stickyNotes[0];
+    if (!note || !pluginFetch) return;
+    const { images } = parseNoteContent(note.content || note.desc || '');
+    if (!images.length) return;
+    let cancelled = false;
+    (async () => {
+      const resolved = [];
+      for (const img of images) {
+        const candidates = imageCandidates(img.src, note.projectId, note.id);
+        let url = /^https?:\/\//i.test(img.src) ? img.src : null;
+        for (const candidate of candidates) {
+          if (/^https?:\/\//i.test(img.src) && candidate === img.src) continue;
+          try {
+            const res = await pluginFetch('ticktick', {
+              url: candidate,
+              secretInjections: { header: { Authorization: 'Bearer {{api_token}}' } },
+              cacheTtlMs: 300000,
+            });
+            if (!res.ok) continue;
+            const blob = await res.blob();
+            if (blob && blob.size) {
+              url = URL.createObjectURL(blob);
+              break;
+            }
+          } catch {}
+        }
+        if (url) resolved.push({ alt: img.alt, url });
+      }
+      if (!cancelled) setStickyImages((prev) => ({ ...prev, [note.id]: resolved }));
+    })();
+    return () => { cancelled = true; };
+  }, [viewMode, stickyIndex, stickyNotes]);
+
+  useEffect(() => {
     if (viewMode !== 'sticky' || stickyNotes.length <= 1) return;
     const current = stickyNotes[stickyIndex] || stickyNotes[0];
     const duration = stickyDurationFor(current, stickyDurationMap, Number(stickyDefaultDuration) || 8);
@@ -802,15 +868,33 @@ export default function TickTickList({ config = {}, style = {} }) {
             const note = stickyNotes[stickyIndex] || stickyNotes[0];
             if (!note) return <div style={{ opacity: 0.7 }}>No notes</div>;
             const body = note.content || note.desc || '';
+            const parts = parseNoteContent(body);
+            const images = stickyImages[note.id] || parts.images
+              .filter((img) => /^https?:\/\//i.test(img.src))
+              .map((img) => ({ alt: img.alt, url: img.src }));
             const items = Array.isArray(note.items) ? note.items.map((it) => it.title).filter(Boolean) : [];
             return (
               <>
                 {stickyShowTitle && (
-                  <div style={{ fontWeight: 700, fontSize: '1.15em', marginBottom: body || items.length ? 8 : 0 }}>
+                  <div style={{ fontWeight: 700, fontSize: '1.15em', marginBottom: parts.text || images.length || items.length ? 8 : 0 }}>
                     {note.title || '(untitled)'}
                   </div>
                 )}
-                {body && <div>{body}</div>}
+                {images.map((img, i) => (
+                  <img
+                    key={i}
+                    src={img.url}
+                    alt={img.alt || ''}
+                    style={{
+                      maxWidth: '100%',
+                      maxHeight: 220,
+                      objectFit: 'contain',
+                      borderRadius: 6,
+                      margin: '4px 0 8px',
+                    }}
+                  />
+                ))}
+                {parts.text && <div>{parts.text}</div>}
                 {items.length > 0 && (
                   <div style={{ marginTop: 8, opacity: 0.85 }}>
                     {items.map((it, i) => <div key={i}>• {it}</div>)}
