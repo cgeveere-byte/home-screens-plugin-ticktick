@@ -3,7 +3,7 @@ import QRCode from 'qrcode';
 import { hostFrameStyle } from './host-style';
 
 const { pluginFetch } = window.__HS_SDK__ || {};
-const VERSION = '1.0.29';
+const VERSION = '1.0.30';
 
 function formatDate(iso) {
   if (!iso) return null;
@@ -1204,10 +1204,11 @@ export default function TickTickList({ config = {}, style = {} }) {
                       <div
                         style={{
                           position: 'absolute',
-                          left: 0,
-                          right: 0,
+                          left: 6,
+                          right: 6,
                           top: -top,
-                          borderTop: '2px dotted rgba(255,255,255,0.9)',
+                          height: 4,
+                          background: 'repeating-linear-gradient(to right, rgba(255,255,255,0.38) 0 16px, transparent 16px 24px)',
                           pointerEvents: 'none',
                           zIndex: 2,
                         }}
