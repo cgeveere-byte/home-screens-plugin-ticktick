@@ -3,7 +3,7 @@ import QRCode from 'qrcode';
 import { hostFrameStyle } from './host-style';
 
 const { pluginFetch } = window.__HS_SDK__ || {};
-const VERSION = '1.0.26';
+const VERSION = '1.0.27';
 
 function formatDate(iso) {
   if (!iso) return null;
@@ -107,13 +107,13 @@ function stablePaletteIndexes(tasks) {
 
 function parseNoteBlocks(raw) {
   const text = String(raw || '');
-  const re = /!\[([^\]]*)\]\(([^)]+)\)|<img[^>]*src=["']([^"']+)["'][^>]*>|QR:\[\[([\s\S]*?)\]\]/gi;
+  const re = /!\[([^\]]*)\]\(([^)]+)\)|<img[^>]*src=["']([^"']+)["'][^>]*>|QR:\\?\[\\?\[([\s\S]*?)\\?\]\\?\]/gi;
   const blocks = [];
   let last = 0;
   let m;
   while ((m = re.exec(text))) {
     if (m.index > last) blocks.push({ type: 'text', text: text.slice(last, m.index) });
-    if (m[4] != null) blocks.push({ type: 'qr', data: m[4].trim() });
+    if (m[4] != null) blocks.push({ type: 'qr', data: m[4].replace(/\\([\[\]])/g, '$1').trim() });
     else blocks.push({ type: 'image', alt: m[1] || '', src: String(m[2] || m[3] || '').trim() });
     last = re.lastIndex;
   }
