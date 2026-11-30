@@ -2,7 +2,7 @@ import React, { useEffect, useState, useRef } from 'react';
 import { hostFrameStyle } from './host-style';
 
 const { pluginFetch } = window.__HS_SDK__ || {};
-const VERSION = '1.0.16';
+const VERSION = '1.0.17';
 
 function formatDate(iso) {
   if (!iso) return null;
@@ -756,14 +756,30 @@ export default function TickTickList({ config = {}, style = {} }) {
                     {items.map((it, i) => <div key={i}>• {it}</div>)}
                   </div>
                 )}
-                {stickyNotes.length > 1 && (
-                  <div style={{ position: 'absolute', bottom: 8, right: 10, fontSize: 11, opacity: 0.55 }}>
-                    {stickyIndex + 1}/{stickyNotes.length}
-                  </div>
-                )}
               </>
             );
           })()}
+          <div
+            style={{
+              position: 'absolute',
+              left: 10,
+              right: 10,
+              bottom: 4,
+              display: 'flex',
+              alignItems: 'baseline',
+              justifyContent: 'space-between',
+              gap: 8,
+              fontSize: 10,
+              lineHeight: 1.2,
+              opacity: 0.45,
+              pointerEvents: 'none',
+              userSelect: 'none',
+            }}
+          >
+            <span>v{VERSION}</span>
+            {stickyNotes.length > 1 && <span>{stickyIndex + 1}/{stickyNotes.length}</span>}
+            {lastSynced && <span>Synced {formatTime(lastSynced)}</span>}
+          </div>
         </div>
       ) : viewMode === 'timeline' ? (
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden', minHeight: 0 }}>
@@ -1014,6 +1030,7 @@ export default function TickTickList({ config = {}, style = {} }) {
         </div>
       )}
 
+      {viewMode !== 'sticky' && (
       <div
         style={{
           display: 'flex',
@@ -1031,6 +1048,7 @@ export default function TickTickList({ config = {}, style = {} }) {
         <span>v{VERSION}</span>
         {lastSynced && <span>Synced {formatTime(lastSynced)}</span>}
       </div>
+      )}
     </div>
   );
 }
