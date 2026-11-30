@@ -23,7 +23,7 @@ const StickyNoteIcon = ({ size = 12, style = {} }) => (
 );
 
 const { pluginFetch } = window.__HS_SDK__ || {};
-const VERSION = '1.0.40.6b';
+const VERSION = '1.0.40.7b';
 
 function formatRelative(iso, now) {
   if (!iso || !now) return null;
@@ -1304,6 +1304,32 @@ export default function TickTickList({ config = {}, style = {} }) {
                     </div>
                   </div>
                 )}
+                <div
+                  style={{
+                    marginTop: 12,
+                    fontSize: 11,
+                    fontFamily: 'monospace',
+                    whiteSpace: 'pre-wrap',
+                    wordBreak: 'break-all',
+                    textAlign: 'left',
+                    userSelect: 'text',
+                    WebkitUserSelect: 'text',
+                    opacity: 0.7,
+                    maxHeight: 120,
+                    overflow: 'auto',
+                    background: 'rgba(0,0,0,0.08)',
+                    padding: 6,
+                    borderRadius: 4,
+                  }}
+                >
+                  {JSON.stringify({
+                    content: note.content,
+                    desc: note.desc,
+                    items: note.items,
+                    status: note.status,
+                    title: note.title,
+                  }, null, 2)}
+                </div>
               </>
             );
           })()}
