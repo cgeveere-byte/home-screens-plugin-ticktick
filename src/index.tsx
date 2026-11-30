@@ -4,7 +4,7 @@ import { StickyNote } from 'lucide-react';
 import { hostFrameStyle } from './host-style';
 
 const { pluginFetch } = window.__HS_SDK__ || {};
-const VERSION = '1.0.35';
+const VERSION = '1.0.36';
 
 function formatRelative(iso, now) {
   if (!iso || !now) return null;
@@ -420,6 +420,8 @@ export default function TickTickList({ config = {}, style = {} }) {
     stickyShowTitle = true,
     kanbanSort = 'none',
     kanbanSorts = '',
+    kanbanScrollSpeed = 0,
+    kanbanScrollSpeeds = '',
   } = config;
 
   const dataKey = cacheKey({ viewMode, projectId, tagFilter, projectIds, stickyTaskIds, showCompleted, hideOverdue });
@@ -774,10 +776,29 @@ export default function TickTickList({ config = {}, style = {} }) {
     return () => clearInterval(interval);
   }, [dataKey, maxItems]);
 
+  const kanbanRefs = useRef({});
   useEffect(() => {
-    const t = setInterval(() => setNow(new Date()), 1000);
-    return () => clearInterval(t);
-  }, []);
+    if (viewMode !== 'kanban') return;
+    const speeds = parseColumnMap(kanbanScrollSpeeds);
+    const base = Number(kanbanScrollSpeed) || 0;
+    if (base <= 0 && Object.keys(speeds).length === 0) return;
+    const dirs = {};
+    const timer = setInterval(() => {
+      Object.entries(kanbanRefs.current).forEach(([id, el]) => {
+        if (!el) return;
+        const name = (el.dataset.name || '').toLowerCase();
+        const speed = Number(speeds[name] || base) || 0;
+        if (speed <= 0) return;
+        const max = el.scrollHeight - el.clientHeight;
+        if (max <= 4) return;
+        if (dirs[id] == null) dirs[id] = 1;
+        el.scrollTop += dirs[id] * (speed / 10);
+        if (el.scrollTop >= max) dirs[id] = -1;
+        if (el.scrollTop <= 0) dirs[id] = 1;
+      });
+    }, 100);
+    return () => clearInterval(timer);
+  }, [viewMode, kanbanScrollSpeed, kanbanScrollSpeeds, columns]);
 
   const stickyNotes = viewMode === 'sticky' ? tasks : [];
   useEffect(() => {
@@ -1423,6 +1444,8 @@ export default function TickTickList({ config = {}, style = {} }) {
             return (
             <div
               key={col.id}
+              ref={(el) => { kanbanRefs.current[col.id] = el; }}
+              data-name={col.name}
               style={{
                 minWidth: 180,
                 maxWidth: 260,
@@ -1433,6 +1456,8 @@ export default function TickTickList({ config = {}, style = {} }) {
                 display: 'flex',
                 flexDirection: 'column',
                 gap: 4,
+                maxHeight: '100%',
+                overflow: 'auto',
               }}
             >
               <div style={{ fontWeight: 600, fontSize: '0.85em', opacity: 0.8, marginBottom: 4 }}>

@@ -1,7 +1,7 @@
 {
   "id": "ticktick",
   "name": "TickTick",
-  "version": "1.0.35",
+  "version": "1.0.36",
   "description": "Show a TickTick list or project with empty checkboxes. Place multiple instances for different lists.",
   "author": "You",
   "license": "MIT",
@@ -40,7 +40,10 @@
     "stickyFontSize": 1.1,
     "stickyShowTitle": true,
     "kanbanSort": "none",
-    "kanbanSorts": ""
+    "kanbanSort": "none",
+    "kanbanSorts": "",
+    "kanbanScrollSpeed": 0,
+    "kanbanScrollSpeeds": ""
   },
   "defaultSize": {
     "w": 360,
@@ -136,6 +139,23 @@
         "default": "none",
         "ui:showWhen": { "field": "viewMode", "equals": "kanban" }
       },
+      "kanbanScrollSpeed": {
+        "type": "number",
+        "title": "Kanban auto-scroll speed",
+        "description": "Pixels per second for every column. 0 turns it off. Scrolls down, then back up.",
+        "default": 0,
+        "minimum": 0,
+        "maximum": 200,
+        "ui:showWhen": { "field": "viewMode", "equals": "kanban" }
+      },
+      "kanbanScrollSpeeds": {
+        "type": "string",
+        "title": "Per-column scroll speed",
+        "description": "One per line: Column Name: speed. Overrides the default for that column.",
+        "default": "",
+        "ui:widget": "textarea",
+        "ui:showWhen": { "field": "viewMode", "equals": "kanban" }
+      },
       "kanbanSorts": {
         "type": "string",
         "title": "Per-column sort",
@@ -144,6 +164,7 @@
         "ui:widget": "textarea",
         "ui:showWhen": { "field": "viewMode", "equals": "kanban" }
       },
+      "showDue": {
         "type": "boolean",
         "title": "Show due dates",
         "default": true
