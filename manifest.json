@@ -1,7 +1,7 @@
 {
   "id": "ticktick",
   "name": "TickTick",
-  "version": "1.0.46",
+  "version": "1.0.47",
   "description": "Show a TickTick list or project with empty checkboxes. Place multiple instances for different lists.",
   "author": "You",
   "license": "MIT",
@@ -38,7 +38,9 @@
     "stickyColor": "#fef08a",
     "stickyTextColor": "#1c1917",
     "stickyFontSize": 1.1,
-    "stickyShowTitle": true
+    "stickyShowTitle": true,
+    "kanbanSort": "none",
+    "kanbanSorts": ""
   },
   "defaultSize": {
     "w": 360,
@@ -125,6 +127,22 @@
         "default": 30,
         "minimum": 1,
         "maximum": 100
+      },
+      "kanbanSort": {
+        "type": "string",
+        "title": "Kanban sort",
+        "description": "Default sort for every column: none, alpha, created, priority, due.",
+        "enum": ["none", "alpha", "created", "priority", "due"],
+        "default": "none",
+        "ui:showWhen": { "field": "viewMode", "equals": "kanban" }
+      },
+      "kanbanSorts": {
+        "type": "string",
+        "title": "Per-column sort",
+        "description": "One per line: Column Name: mode. Overrides the default. Modes: alpha, created, priority, due.",
+        "default": "",
+        "ui:widget": "textarea",
+        "ui:showWhen": { "field": "viewMode", "equals": "kanban" }
       },
       "showDue": {
         "type": "boolean",
