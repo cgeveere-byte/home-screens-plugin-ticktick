@@ -2,7 +2,7 @@ import React, { useEffect, useState, useRef } from 'react';
 import { hostFrameStyle } from './host-style';
 
 const { pluginFetch } = window.__HS_SDK__ || {};
-const VERSION = '1.0.15';
+const VERSION = '1.0.16';
 
 function formatDate(iso) {
   if (!iso) return null;
@@ -650,7 +650,9 @@ export default function TickTickList({ config = {}, style = {} }) {
   const timedTasks = tasks.filter((t) => {
     if (!t.startDate) return false;
     const start = new Date(t.startDate);
-    return start >= windowStart && start < windowEnd;
+    const end = t.dueDate ? new Date(t.dueDate) : new Date(start.getTime() + 45 * 60000);
+    // Keep the block until its end has left the top of the frame.
+    return end > windowStart && start < windowEnd;
   });
 
   const untimed = tasks.filter((t) => {
