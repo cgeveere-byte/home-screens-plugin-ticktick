@@ -1,8 +1,9 @@
 import React, { useEffect, useState, useRef } from 'react';
+import QRCode from 'qrcode';
 import { hostFrameStyle } from './host-style';
 
 const { pluginFetch } = window.__HS_SDK__ || {};
-const VERSION = '1.0.25';
+const VERSION = '1.0.26';
 
 function formatDate(iso) {
   if (!iso) return null;
@@ -104,19 +105,51 @@ function stablePaletteIndexes(tasks) {
 }
 
 
-function parseNoteContent(raw) {
+function parseNoteBlocks(raw) {
   const text = String(raw || '');
-  const images = [];
-  const cleaned = text
-    .replace(/!\[([^\]]*)\]\(([^)]+)\)/g, (_, alt, src) => {
-      images.push({ alt: alt || '', src: String(src || '').trim() });
-      return '';
-    })
-    .replace(/<img[^>]*src=["']([^"']+)["'][^>]*>/gi, (_, src) => {
-      images.push({ alt: '', src: String(src || '').trim() });
-      return '';
-    });
-  return { text: cleaned.replace(/\n{3,}/g, '\n\n').trim(), images };
+  const re = /!\[([^\]]*)\]\(([^)]+)\)|<img[^>]*src=["']([^"']+)["'][^>]*>|QR:\[\[([\s\S]*?)\]\]/gi;
+  const blocks = [];
+  let last = 0;
+  let m;
+  while ((m = re.exec(text))) {
+    if (m.index > last) blocks.push({ type: 'text', text: text.slice(last, m.index) });
+    if (m[4] != null) blocks.push({ type: 'qr', data: m[4].trim() });
+    else blocks.push({ type: 'image', alt: m[1] || '', src: String(m[2] || m[3] || '').trim() });
+    last = re.lastIndex;
+  }
+  if (last < text.length) blocks.push({ type: 'text', text: text.slice(last) });
+  return blocks;
+}
+
+function QrSvg({ data, color }) {
+  let cells = [];
+  let size = 0;
+  try {
+    const qr = QRCode.create(String(data || ''), { errorCorrectionLevel: 'M' });
+    size = qr.modules.size;
+    for (let y = 0; y < size; y++) {
+      for (let x = 0; x < size; x++) {
+        if (qr.modules.get(x, y)) cells.push([x, y]);
+      }
+    }
+  } catch {
+    return null;
+  }
+  if (!size) return null;
+  return (
+    <svg
+      viewBox={`0 0 ${size} ${size}`}
+      width="168"
+      height="168"
+      shapeRendering="crispEdges"
+      style={{ display: 'block', margin: '8px auto', maxWidth: '70%' }}
+      aria-label={data}
+    >
+      <g fill={color || '#1c1917'}>
+        {cells.map(([x, y]) => <rect key={`${x}-${y}`} x={x} y={y} width="1" height="1" />)}
+      </g>
+    </svg>
+  );
 }
 
 function imageCandidates(src, projectId, taskId) {
@@ -673,7 +706,7 @@ export default function TickTickList({ config = {}, style = {} }) {
     if (viewMode !== 'sticky') return;
     const note = stickyNotes[stickyIndex] || stickyNotes[0];
     if (!note || !pluginFetch) return;
-    const { images } = parseNoteContent(note.content || note.desc || '');
+    const images = parseNoteBlocks(note.content || note.desc || '').filter((b) => b.type === 'image');
     if (!images.length) return;
     let cancelled = false;
     (async () => {
@@ -682,7 +715,7 @@ export default function TickTickList({ config = {}, style = {} }) {
         const storeKey = note.id + ':' + img.src;
         const cachedUrl = readImage(storeKey);
         if (cachedUrl) {
-          resolved.push({ alt: img.alt, url: cachedUrl });
+          resolved.push({ alt: img.alt, src: img.src, url: cachedUrl });
           continue;
         }
         const candidates = imageCandidates(img.src, note.projectId, note.id);
@@ -709,7 +742,7 @@ export default function TickTickList({ config = {}, style = {} }) {
           } catch {}
         }
         if (!url && /^https?:\/\//i.test(img.src)) url = img.src;
-        if (url) resolved.push({ alt: img.alt, url });
+        if (url) resolved.push({ alt: img.alt, src: img.src, url });
       }
       if (!cancelled && resolved.length) {
         setStickyImages((prev) => {
@@ -958,33 +991,42 @@ export default function TickTickList({ config = {}, style = {} }) {
             const note = stickyNotes[stickyIndex] || stickyNotes[0];
             if (!note) return <div style={{ opacity: 0.7 }}>No notes</div>;
             const body = note.content || note.desc || '';
-            const parts = parseNoteContent(body);
-            const images = stickyImages[note.id] || parts.images
-              .filter((img) => /^https?:\/\//i.test(img.src))
-              .map((img) => ({ alt: img.alt, url: img.src }));
+            const blocks = parseNoteBlocks(body);
+            const resolved = stickyImages[note.id] || [];
             const items = Array.isArray(note.items) ? note.items.map((it) => it.title).filter(Boolean) : [];
+            const hasBody = blocks.some((b) => (b.type === 'text' ? b.text.trim() : true)) || items.length;
             return (
               <>
                 {stickyShowTitle && (
-                  <div style={{ fontWeight: 700, fontSize: '1.15em', marginBottom: parts.text || images.length || items.length ? 8 : 0 }}>
+                  <div style={{ fontWeight: 700, fontSize: '1.15em', marginBottom: hasBody ? 8 : 0 }}>
                     {note.title || '(untitled)'}
                   </div>
                 )}
-                {images.map((img, i) => (
-                  <img
-                    key={i}
-                    src={img.url}
-                    alt={img.alt || ''}
-                    style={{
-                      maxWidth: '100%',
-                      maxHeight: 220,
-                      objectFit: 'contain',
-                      borderRadius: 6,
-                      margin: '4px 0 8px',
-                    }}
-                  />
-                ))}
-                {parts.text && <div>{parts.text}</div>}
+                {blocks.map((block, i) => {
+                  if (block.type === 'text') {
+                    if (!block.text) return null;
+                    return <div key={i} style={{ whiteSpace: 'pre-wrap' }}>{block.text}</div>;
+                  }
+                  if (block.type === 'qr') return <QrSvg key={i} data={block.data} color={stickyTextColor || '#1c1917'} />;
+                  const hit = resolved.find((img) => img.src === block.src);
+                  const url = (hit && hit.url) || (/^https?:\/\//i.test(block.src) ? block.src : null);
+                  if (!url) return null;
+                  return (
+                    <img
+                      key={i}
+                      src={url}
+                      alt={block.alt || ''}
+                      style={{
+                        maxWidth: '100%',
+                        maxHeight: 220,
+                        objectFit: 'contain',
+                        borderRadius: 6,
+                        margin: '6px auto',
+                        display: 'block',
+                      }}
+                    />
+                  );
+                })}
                 {items.length > 0 && (
                   <div style={{ marginTop: 8, opacity: 0.85 }}>
                     {items.map((it, i) => <div key={i}>• {it}</div>)}
