@@ -42,7 +42,7 @@ const SquareOffIcon = ({ size = 16, style = {} }) => (
 );
 
 const { pluginFetch } = window.__HS_SDK__ || {};
-const VERSION = '1.0.42.21b';
+const VERSION = '1.0.42.22b';
 
 function formatRelative(iso, now) {
   if (!iso || !now) return null;
@@ -1506,7 +1506,7 @@ export default function TickTickList({ config = {}, style = {} }) {
             return (
               <>
                 {stickyShowTitle && (
-                  <div style={{ fontWeight: 700, fontSize: '1.15em', marginBottom: hasBody ? 8 : 0, display: 'inline-flex', alignItems: 'center', gap: 6, color: stickyTextColor || '#1c1917' }}>
+                  <div style={{ fontWeight: 700, fontSize: '1.15em', marginBottom: hasBody ? 8 : 0, display: 'inline-flex', alignItems: 'center', gap: 6, opacity: 0.75 }}>
                     {note.title || '(untitled)'}
                   </div>
                 )}
