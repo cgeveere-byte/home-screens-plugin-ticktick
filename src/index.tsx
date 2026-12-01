@@ -42,7 +42,7 @@ const SquareOffIcon = ({ size = 16, style = {} }) => (
 );
 
 const { pluginFetch } = window.__HS_SDK__ || {};
-const VERSION = '1.0.42.15b';
+const VERSION = '1.0.42.16b';
 
 function formatRelative(iso, now) {
   if (!iso || !now) return null;
@@ -661,6 +661,57 @@ export default function TickTickList({ config = {}, style = {} }) {
           }
         } catch {
           // completed fetch is best-effort
+        }
+      }
+
+      if (viewMode === 'sticky' && showCompleted) {
+        try {
+          const auth = { header: { Authorization: 'Bearer {{api_token}}' } };
+          const fmt = (d) => d.toISOString().replace(/\.\d{3}Z$/, '+0000');
+          const projIds = idList.length > 0
+            ? idList
+            : (projectId && !isAllProjects ? [projectId] : []);
+          if (projIds.length === 0) {
+            const projRes = await pluginFetch('ticktick', {
+              url: 'https://api.ticktick.com/open/v1/project',
+              secretInjections: auth,
+              cacheTtlMs: 300000,
+            });
+            const projects = projRes.ok ? (await projRes.json()) || [] : [];
+            (Array.isArray(projects) ? projects : []).forEach((p) => { if (p && p.id) projIds.push(p.id); });
+            if (!projIds.includes('inbox')) projIds.push('inbox');
+          }
+          const res = await pluginFetch('ticktick', {
+            url: 'https://api.ticktick.com/open/v1/task/completed',
+            method: 'POST',
+            payload: JSON.stringify({
+              projectIds: projIds,
+              startDate: fmt(new Date(Date.now() - 90 * 86400000)),
+              endDate: fmt(new Date(Date.now() + 86400000)),
+            }),
+            headers: { 'Content-Type': 'application/json' },
+            secretInjections: auth,
+            cacheTtlMs: 0,
+          });
+          if (res.ok) {
+            const done = await res.json();
+            const rows = Array.isArray(done) ? done : (done && done.tasks) || [];
+            const seen = new Set(allTasks.map((t) => String(t.id || '').toLowerCase()));
+            let added = 0;
+            rows.forEach((t) => {
+              if (!t || !t.id) return;
+              const id = String(t.id).toLowerCase();
+              if (seen.has(id)) return;
+              allTasks.push({ ...t, status: 2 });
+              seen.add(id);
+              added++;
+            });
+            setCompletedDebug((p) => `${p} +${added}/${rows.length}`);
+          } else {
+            setCompletedDebug((p) => `${p} err:${res.status}`);
+          }
+        } catch (e) {
+          setCompletedDebug((p) => `${p} x`);
         }
       }
 
