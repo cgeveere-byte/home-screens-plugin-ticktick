@@ -41,7 +41,7 @@ const SquareOffIcon = ({ size = 16, style = {} }) => (
 );
 
 const { pluginFetch } = window.__HS_SDK__ || {};
-const VERSION = '1.0.43b';
+const VERSION = '1.0.43.1b';
 
 function colorFromNote(text) {
   const m = String(text || '').match(/COLOR:\\?\[\\?\[([^\]]+)\\?\]\\?\]|COLOR:\[([^\]]+)\]/i);
@@ -1627,7 +1627,7 @@ export default function TickTickList({ config = {}, style = {} }) {
           </div>
         </div>
         );
-      })() ) : viewMode === 'timeline' ? (
+      })() : viewMode === 'timeline' ? (
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden', minHeight: 0 }}>
           {untimed.length > 0 && (
             <div style={{ marginBottom: 8, paddingBottom: 6, borderBottom: '1px solid rgba(255,255,255,0.08)', flexShrink: 0 }}>
