@@ -1,7 +1,7 @@
 {
   "id": "ticktick",
   "name": "TickTick",
-  "version": "1.0.54",
+  "version": "1.0.55",
   "description": "Show a TickTick list or project with empty checkboxes. Place multiple instances for different lists.",
   "author": "You",
   "license": "MIT",
@@ -43,10 +43,7 @@
     "kanbanSort": "none",
     "kanbanSorts": "",
     "kanbanScrollSpeed": 0,
-    "kanbanScrollSpeeds": "",
-    "timeJumpStart": "06:00",
-    "timeJumpEnd": "12:00",
-    "timeJumpAfter": "00:00"
+    "kanbanScrollSpeeds": ""
   },
   "defaultSize": {
     "w": 360,
@@ -166,27 +163,6 @@
         "default": "",
         "ui:widget": "textarea",
         "ui:showWhen": { "field": "viewMode", "equals": "kanban" }
-      },
-      "timeJumpStart": {
-        "type": "string",
-        "title": "Time jump start",
-        "description": "HH:MM. Look for the first real block from this time.",
-        "default": "06:00",
-        "ui:showWhen": { "field": "viewMode", "equals": "timeline" }
-      },
-      "timeJumpEnd": {
-        "type": "string",
-        "title": "Time jump end",
-        "description": "HH:MM. Only jump if the first block is before this time.",
-        "default": "12:00",
-        "ui:showWhen": { "field": "viewMode", "equals": "timeline" }
-      },
-      "timeJumpAfter": {
-        "type": "string",
-        "title": "Time jump after",
-        "description": "HH:MM. Only show the fold if nothing is scheduled after this time (default midnight).",
-        "default": "00:00",
-        "ui:showWhen": { "field": "viewMode", "equals": "timeline" }
       },
       "showDue": {
         "type": "boolean",
