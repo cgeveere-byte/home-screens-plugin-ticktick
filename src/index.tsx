@@ -23,7 +23,7 @@ const StickyNoteIcon = ({ size = 12, style = {} }) => (
 );
 
 const { pluginFetch } = window.__HS_SDK__ || {};
-const VERSION = '1.0.41.2b';
+const VERSION = '1.0.42b';
 
 function formatRelative(iso, now) {
   if (!iso || !now) return null;
@@ -1309,10 +1309,16 @@ export default function TickTickList({ config = {}, style = {} }) {
               .map((it) => String(it.title || '').trim())
               .filter((t) => !isJunkStickyText(t));
             const hasBody = blocks.some((b) => (b.type === 'text' ? b.text.trim() : true)) || items.length;
+            const isTask = note.kind !== 'NOTE' && (note.status != null || note.projectId);
             return (
               <>
                 {stickyShowTitle && (
                   <div style={{ fontWeight: 700, fontSize: '1.15em', marginBottom: hasBody ? 8 : 0, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                    {isTask && (
+                      <span style={{ width: 16, height: 16, border: '1.5px solid currentColor', borderRadius: 3, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 11 }}>
+                        {isCompleted(note) ? '✓' : ''}
+                      </span>
+                    )}
                     {note.title || '(untitled)'}
                   </div>
                 )}
