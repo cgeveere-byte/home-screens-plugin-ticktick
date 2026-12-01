@@ -42,7 +42,7 @@ const SquareOffIcon = ({ size = 16, style = {} }) => (
 );
 
 const { pluginFetch } = window.__HS_SDK__ || {};
-const VERSION = '1.0.42.8b';
+const VERSION = '1.0.42.9b';
 
 function formatRelative(iso, now) {
   if (!iso || !now) return null;
@@ -670,6 +670,7 @@ export default function TickTickList({ config = {}, style = {} }) {
       if (viewMode === 'sticky' && stickyTaskIds) {
         const wantedIds = [];
         const pairs = [];
+        const projectIdsFromFilter = [];
         const collect = (term) => {
           const raw = String(term || '').trim();
           if (!raw) return;
@@ -678,13 +679,64 @@ export default function TickTickList({ config = {}, style = {} }) {
             if (pid && tid) pairs.push([pid.trim(), tid.trim()]);
             if (tid) wantedIds.push(tid.trim().toLowerCase());
           } else if (/^[a-f0-9]{16,}$/i.test(raw)) {
+            projectIdsFromFilter.push(raw);
             wantedIds.push(raw.toLowerCase());
           }
         };
         [...stickyIdFilter.or, ...stickyIdFilter.and.flat()].forEach(collect);
 
         const have = new Set(allTasks.map((t) => String(t.id || '').toLowerCase()));
-        const missing = wantedIds.filter((id) => !have.has(id));
+        const auth = { header: { Authorization: 'Bearer {{api_token}}' } };
+
+        // Bare hex IDs are project IDs: load that project's tasks.
+        for (const pid of projectIdsFromFilter) {
+          try {
+            const res = await pluginFetch('ticktick', {
+              url: `https://api.ticktick.com/open/v1/project/${encodeURIComponent(pid)}/data`,
+              secretInjections: auth,
+              cacheTtlMs: 0,
+            });
+            if (res.ok) {
+              const data = await res.json();
+              const rows = (data && data.tasks) || [];
+              rows.forEach((t) => {
+                if (t && t.id) {
+                  allTasks.push(t);
+                  have.add(String(t.id).toLowerCase());
+                }
+              });
+            }
+          } catch {}
+          if (showCompleted) {
+            try {
+              const res = await pluginFetch('ticktick', {
+                url: 'https://api.ticktick.com/open/v1/task/completed',
+                method: 'POST',
+                payload: JSON.stringify({
+                  projectIds: [pid],
+                  startDate: new Date(Date.now() - 90 * 86400000).toISOString(),
+                  endDate: new Date(Date.now() + 86400000).toISOString(),
+                }),
+                headers: { 'Content-Type': 'application/json' },
+                secretInjections: auth,
+                cacheTtlMs: 0,
+              });
+              if (res.ok) {
+                const done = await res.json();
+                const rows = Array.isArray(done) ? done : (done && done.tasks) || [];
+                rows.forEach((t) => {
+                  if (!t || !t.id) return;
+                  const id = String(t.id).toLowerCase();
+                  if (have.has(id)) return;
+                  allTasks.push({ ...t, status: 2 });
+                  have.add(id);
+                });
+              }
+            } catch {}
+          }
+        }
+
+        const missing = wantedIds.filter((id) => !have.has(id) && !projectIdsFromFilter.includes(id));
 
         for (const [pid, tid] of pairs) {
           if (have.has(tid.toLowerCase())) continue;
@@ -780,7 +832,10 @@ export default function TickTickList({ config = {}, style = {} }) {
           }
         }
 
-        allTasks = allTasks.filter((t) => noteMatches(t, stickyIdFilter));
+        allTasks = allTasks.filter((t) => {
+          if (projectIdsFromFilter.length && projectIdsFromFilter.some((pid) => String(t.projectId || '').toLowerCase() === pid.toLowerCase())) return true;
+          return noteMatches(t, stickyIdFilter);
+        });
         if (allTasks.length === 0 && wantedIds.length) {
           throw new Error(`Note not found: ${wantedIds[0]}`);
         }
