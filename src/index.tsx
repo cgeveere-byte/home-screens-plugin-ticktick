@@ -42,7 +42,7 @@ const SquareOffIcon = ({ size = 16, style = {} }) => (
 );
 
 const { pluginFetch } = window.__HS_SDK__ || {};
-const VERSION = '1.0.42.19b';
+const VERSION = '1.0.42.20b';
 
 function formatRelative(iso, now) {
   if (!iso || !now) return null;
@@ -1506,7 +1506,7 @@ export default function TickTickList({ config = {}, style = {} }) {
             return (
               <>
                 {stickyShowTitle && (
-                  <div style={{ fontWeight: 700, fontSize: '1.15em', marginBottom: hasBody ? 8 : 0, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                  <div style={{ fontWeight: 700, fontSize: '1.15em', marginBottom: hasBody ? 8 : 0, display: 'inline-flex', alignItems: 'center', gap: 6, color: stickyTextColor || '#1c1917' }}>
                     {note.title || '(untitled)'}
                   </div>
                 )}
@@ -1548,7 +1548,7 @@ export default function TickTickList({ config = {}, style = {} }) {
                   </div>
                 )}
                 {isTask && (
-                  <div style={{ position: 'absolute', top: 8, left: 8, opacity: 0.75, fontSize: `${Number(stickyFontSize) || 1.1}em` }}>
+                  <div style={{ position: 'absolute', top: 8, left: 8, color: stickyTextColor || '#1c1917', fontSize: `${Number(stickyFontSize) || 1.1}em` }}>
                     {isCompleted(note) ? <SquareCheckBigIcon size="1.15em" /> : <SquareIcon size="1.15em" />}
                   </div>
                 )}
