@@ -41,7 +41,7 @@ const SquareOffIcon = ({ size = 16, style = {} }) => (
 );
 
 const { pluginFetch } = window.__HS_SDK__ || {};
-const VERSION = '1.0.43.1b';
+const VERSION = '1.0.43.2b';
 
 function colorFromNote(text) {
   const m = String(text || '').match(/COLOR:\\?\[\\?\[([^\]]+)\\?\]\\?\]|COLOR:\[([^\]]+)\]/i);
@@ -1503,7 +1503,10 @@ export default function TickTickList({ config = {}, style = {} }) {
       {viewMode === 'sticky' ? (() => {
         const note = stickyNotes[stickyIndex] || stickyNotes[0];
         const body = note ? String(note.content || note.desc || '') : '';
-        const noteColor = colorFromNote(body) || (stickyRotatingPalette && note ? ROTATING_PALETTE[paletteIndexFor(note.id)] : null) || stickyColor || '#fef08a';
+        const paletteColor = stickyRotatingPalette && note
+          ? ROTATING_PALETTE[stickyIndex % ROTATING_PALETTE.length]
+          : null;
+        const noteColor = colorFromNote(body) || paletteColor || stickyColor || '#fef08a';
         return (
         <div
           ref={stickyRef}
