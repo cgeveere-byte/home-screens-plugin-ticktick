@@ -726,6 +726,7 @@ export default function TickTickList({ config = {}, style = {} }) {
               if (res.ok) {
                 const done = await res.json();
                 const rows = Array.isArray(done) ? done : (done && done.tasks) || [];
+                setCompletedDebug((p) => `${p} p1:${rows.length}`);
                 rows.forEach((t) => {
                   if (!t || !t.id) return;
                   const id = String(t.id).toLowerCase();
