@@ -50,7 +50,7 @@ const RefreshCwIcon = ({ size = 12, style = {} }) => (
 );
 
 const { pluginFetch } = window.__HS_SDK__ || {};
-const VERSION = '1.0.50';
+const VERSION = '1.0.51';
 
 function colorFromNote(text) {
   const m = String(text || '').match(/COLOR:\\?\[\\?\[([^\]]+)\\?\]\\?\]|COLOR:\[([^\]]+)\]/i);
@@ -1354,8 +1354,8 @@ export default function TickTickList({ config = {}, style = {} }) {
           {Array.isArray(t.items) && t.items.length > 0 && (
             <div style={{ marginTop: 4, paddingLeft: 14, borderLeft: '2px solid rgba(255,255,255,0.12)' }}>
               {t.items.map((it, i) => (
-                <div key={it.id || i} style={{ display: 'flex', alignItems: 'baseline', gap: 6, opacity: it.status === 1 || it.status === 2 ? 0.5 : 0.9, marginTop: 3 }}>
-                  <span style={{ width: 11, height: 11, border: '1.5px solid currentColor', borderRadius: 2, flexShrink: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 8, position: 'relative', top: 2 }}>
+                <div key={it.id || i} style={{ display: 'flex', alignItems: 'flex-end', gap: 6, opacity: it.status === 1 || it.status === 2 ? 0.5 : 0.9, marginTop: 3 }}>
+                  <span style={{ width: 11, height: 11, marginBottom: 2, border: '1.5px solid currentColor', borderRadius: 2, flexShrink: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 8 }}>
                     {it.status === 1 || it.status === 2 ? '✓' : ''}
                   </span>
                   <span style={{ flex: 1, minWidth: 0 }}>{it.title || '(item)'}</span>
