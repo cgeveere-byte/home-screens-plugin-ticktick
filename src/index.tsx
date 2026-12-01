@@ -42,7 +42,7 @@ const SquareOffIcon = ({ size = 16, style = {} }) => (
 );
 
 const { pluginFetch } = window.__HS_SDK__ || {};
-const VERSION = '1.0.42.7b';
+const VERSION = '1.0.42.8b';
 
 function formatRelative(iso, now) {
   if (!iso || !now) return null;
@@ -707,7 +707,7 @@ export default function TickTickList({ config = {}, style = {} }) {
         const stillMissing = wantedIds.filter((id) => !have.has(id));
         if (stillMissing.length) {
           const remaining = new Set(stillMissing);
-          const fresh = Date.now() - stickyLookupCache.at < 120000;
+          const fresh = !showCompleted && Date.now() - stickyLookupCache.at < 120000;
           stillMissing.forEach((id) => {
             const cached = stickyLookupCache.tasks[id];
             if (cached) {
@@ -790,10 +790,19 @@ export default function TickTickList({ config = {}, style = {} }) {
       if (viewMode === 'sticky' && showCompleted && stickyTaskIds) {
         try {
           const auth = { header: { Authorization: 'Bearer {{api_token}}' } };
+          const projRes = await pluginFetch('ticktick', {
+            url: 'https://api.ticktick.com/open/v1/project',
+            secretInjections: auth,
+            cacheTtlMs: 300000,
+          });
+          const projects = projRes.ok ? (await projRes.json()) || [] : [];
+          const projectIds = (Array.isArray(projects) ? projects : []).map((p) => p.id).filter(Boolean);
+          if (!projectIds.includes('inbox')) projectIds.push('inbox');
           const res = await pluginFetch('ticktick', {
             url: 'https://api.ticktick.com/open/v1/task/completed',
             method: 'POST',
             payload: JSON.stringify({
+              projectIds,
               startDate: new Date(Date.now() - 90 * 86400000).toISOString(),
               endDate: new Date(Date.now() + 86400000).toISOString(),
             }),
@@ -803,14 +812,14 @@ export default function TickTickList({ config = {}, style = {} }) {
           });
           if (res.ok) {
             const done = await res.json();
-            const rows = Array.isArray(done) ? done : (done && done.tasks) || [];
+            const rows = Array.isArray(done) ? done : (done && Array.isArray(done.tasks) ? done.tasks : []);
             const seen = new Set(allTasks.map((t) => String(t.id || '').toLowerCase()));
             rows.forEach((t) => {
               if (!t || !t.id) return;
               const id = String(t.id).toLowerCase();
               if (seen.has(id)) return;
               if (!noteMatches(t, stickyIdFilter)) return;
-              allTasks.push({ ...t, status: t.status != null ? t.status : 2 });
+              allTasks.push({ ...t, status: 2 });
               seen.add(id);
             });
           }
