@@ -41,7 +41,7 @@ const SquareOffIcon = ({ size = 16, style = {} }) => (
 );
 
 const { pluginFetch } = window.__HS_SDK__ || {};
-const VERSION = '1.0.43.2b';
+const VERSION = '1.0.44b';
 
 function colorFromNote(text) {
   const m = String(text || '').match(/COLOR:\\?\[\\?\[([^\]]+)\\?\]\\?\]|COLOR:\[([^\]]+)\]/i);
@@ -540,6 +540,8 @@ export default function TickTickList({ config = {}, style = {} }) {
   const stickyIdFilter = parseTagFilter(stickyTaskIds);
   const stickyDurationMap = parseStickyDurations(stickyDurations);
   const [stickyIndex, setStickyIndex] = useState(0);
+  const [stickyStarted, setStickyStarted] = useState(Date.now());
+  useEffect(() => { setStickyStarted(Date.now()); }, [stickyIndex]);
   const stickyPosRestored = useRef(false);
   const stickyPosKey = CACHE_PREFIX + 'sticky-pos:' + String(stickyTaskIds || '');
   const [stickyImages, setStickyImages] = useState(boot.images || {});
@@ -1628,6 +1630,17 @@ export default function TickTickList({ config = {}, style = {} }) {
             })()}
             {lastSynced && <span>Synced {formatTime(lastSynced)}</span>}
           </div>
+          {stickyNotes.length > 1 && (() => {
+            const note = stickyNotes[stickyIndex] || stickyNotes[0];
+            const duration = stickyDurationFor(note, stickyDurationMap, Number(stickyDefaultDuration) || 8) * 1000;
+            const elapsed = now.getTime() - stickyStarted;
+            const pct = Math.max(0, Math.min(100, (1 - elapsed / duration) * 100));
+            return (
+              <div style={{ position: 'absolute', left: '15%', right: '15%', bottom: 22, height: 3, background: 'rgba(0,0,0,0.15)', borderRadius: 2, overflow: 'hidden' }}>
+                <div style={{ width: `${pct}%`, height: '100%', background: 'rgba(0,0,0,0.45)', transition: 'width 0.3s linear' }} />
+              </div>
+            );
+          })()}
         </div>
         );
       })() : viewMode === 'timeline' ? (
