@@ -34,15 +34,14 @@ const SquareCheckBigIcon = ({ size = 16, style = {} }) => (
 
 const SquareOffIcon = ({ size = 16, style = {} }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0, ...style }}>
-    <path d="M8 3H5a2 2 0 0 0-2 2v3" />
-    <path d="M21 8V5a2 2 0 0 0-2-2h-3" />
-    <path d="M3 16v3a2 2 0 0 0 2 2h3" />
-    <path d="M16 21h3a2 2 0 0 0 2-2v-3" />
+    <path d="M20.4 20.4a2 2 0 01-1.4.6H5a2 2 0 01-2-2V5a2 2 0 01.59-1.41" />
+    <path d="M21 15.3V5a2 2 0 00-2-2H8.7" />
+    <path d="M22 22 2 2" />
   </svg>
 );
 
 const { pluginFetch } = window.__HS_SDK__ || {};
-const VERSION = '1.0.42.24b';
+const VERSION = '1.0.42.25b';
 
 function formatRelative(iso, now) {
   if (!iso || !now) return null;
