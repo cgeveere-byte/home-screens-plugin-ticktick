@@ -42,7 +42,7 @@ const SquareOffIcon = ({ size = 16, style = {} }) => (
 );
 
 const { pluginFetch } = window.__HS_SDK__ || {};
-const VERSION = '1.0.42.23b';
+const VERSION = '1.0.42.24b';
 
 function formatRelative(iso, now) {
   if (!iso || !now) return null;
@@ -718,10 +718,33 @@ export default function TickTickList({ config = {}, style = {} }) {
             if (!t || !t.id) return;
             const id = String(t.id).toLowerCase();
             if (seen.has(id)) return;
-            allTasks.push({ ...t, status: 2 });
+            allTasks.push({ ...t, status: t.status != null ? t.status : 2 });
             seen.add(id);
             added++;
           });
+          // Always also pull abandoned (Won't do, status -1).
+          try {
+            const fRes = await pluginFetch('ticktick', {
+              url: 'https://api.ticktick.com/open/v1/task/filter',
+              method: 'POST',
+              payload: JSON.stringify({ projectIds: projIds, status: [-1] }),
+              headers: { 'Content-Type': 'application/json' },
+              secretInjections: auth,
+              cacheTtlMs: 0,
+            });
+            if (fRes.ok) {
+              const filtered = await fRes.json();
+              const abandoned = Array.isArray(filtered) ? filtered : (filtered && filtered.tasks) || [];
+              abandoned.forEach((t) => {
+                if (!t || !t.id) return;
+                const id = String(t.id).toLowerCase();
+                if (seen.has(id)) return;
+                allTasks.push({ ...t, status: -1 });
+                seen.add(id);
+                added++;
+              });
+            }
+          } catch {}
           setCompletedDebug((p) => `${p} +${added}/${rows.length} pids:${projIds.length}`);
         } catch (e) {
           setCompletedDebug((p) => `${p} x`);
