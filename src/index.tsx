@@ -41,7 +41,7 @@ const SquareOffIcon = ({ size = 16, style = {} }) => (
 );
 
 const { pluginFetch } = window.__HS_SDK__ || {};
-const VERSION = '1.0.44b';
+const VERSION = '1.0.44.1b';
 
 function colorFromNote(text) {
   const m = String(text || '').match(/COLOR:\\?\[\\?\[([^\]]+)\\?\]\\?\]|COLOR:\[([^\]]+)\]/i);
@@ -1198,12 +1198,12 @@ export default function TickTickList({ config = {}, style = {} }) {
   useEffect(() => {
     if (viewMode !== 'sticky' || stickyNotes.length <= 1) return;
     const current = stickyNotes[stickyIndex] || stickyNotes[0];
-    const duration = stickyDurationFor(current, stickyDurationMap, Number(stickyDefaultDuration) || 8);
-    const timer = setTimeout(() => {
+    const durationMs = stickyDurationFor(current, stickyDurationMap, Number(stickyDefaultDuration) || 8) * 1000;
+    const elapsed = now.getTime() - stickyStarted;
+    if (elapsed >= durationMs) {
       setStickyIndex((i) => (i + 1) % stickyNotes.length);
-    }, Math.max(1, duration) * 1000);
-    return () => clearTimeout(timer);
-  }, [viewMode, stickyIndex, stickyNotes, stickyDurationMap, stickyDefaultDuration]);
+    }
+  }, [now, viewMode, stickyIndex, stickyNotes, stickyDurationMap, stickyDefaultDuration, stickyStarted]);
 
   const header = title || projectName || (isAllProjects ? 'All Tasks' : 'TickTick');
 
