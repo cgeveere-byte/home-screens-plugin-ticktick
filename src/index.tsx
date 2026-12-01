@@ -14,6 +14,43 @@ const StickyNoteIcon = ({ size = 12, style = {} }) => (
     strokeLinejoin="round"
     style={{ flexShrink: 0, ...style }}
   >
+    <path d="M16 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8Z" />
+    <path d="M15 3v4a2 2 0 0 0 2 2h4" />
+  </svg>
+);
+
+const SquareIcon = ({ size = 16, style = {} }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0, ...style }}>
+    <rect width="18" height="18" x="3" y="3" rx="2" />
+  </svg>
+);
+
+const SquareCheckBigIcon = ({ size = 16, style = {} }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0, ...style }}>
+    <path d="M21 10.5V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h12.5" />
+    <path d="m9 11 3 3L22 4" />
+  </svg>
+);
+
+const SquareOffIcon = ({ size = 16, style = {} }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0, ...style }}>
+    <path d="M8 3H5a2 2 0 0 0-2 2v3" />
+    <path d="M21 8V5a2 2 0 0 0-2-2h-3" />
+    <path d="M3 16v3a2 2 0 0 0 2 2h3" />
+    <path d="M16 21h3a2 2 0 0 0 2-2v-3" />
+  </svg>
+);
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    style={{ flexShrink: 0, ...style }}
+  >
     <path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" />
     <path d="M14 2v4a2 2 0 0 0 2 2h4" />
     <path d="M10 9H8" />
@@ -23,7 +60,7 @@ const StickyNoteIcon = ({ size = 12, style = {} }) => (
 );
 
 const { pluginFetch } = window.__HS_SDK__ || {};
-const VERSION = '1.0.42b';
+const VERSION = '1.0.42.1b';
 
 function formatRelative(iso, now) {
   if (!iso || !now) return null;
@@ -1314,11 +1351,6 @@ export default function TickTickList({ config = {}, style = {} }) {
               <>
                 {stickyShowTitle && (
                   <div style={{ fontWeight: 700, fontSize: '1.15em', marginBottom: hasBody ? 8 : 0, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                    {isTask && (
-                      <span style={{ width: 16, height: 16, border: '1.5px solid currentColor', borderRadius: 3, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 11 }}>
-                        {isCompleted(note) ? '✓' : ''}
-                      </span>
-                    )}
                     {note.title || '(untitled)'}
                   </div>
                 )}
@@ -1357,6 +1389,11 @@ export default function TickTickList({ config = {}, style = {} }) {
                   </div>
                 )}
                     </div>
+                  </div>
+                )}
+                {isTask && (
+                  <div style={{ position: 'absolute', top: 8, left: 8, opacity: 0.75 }}>
+                    {isCompleted(note) ? <SquareCheckBigIcon size={18} /> : <SquareOffIcon size={18} />}
                   </div>
                 )}
               </>
