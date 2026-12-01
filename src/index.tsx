@@ -42,7 +42,7 @@ const SquareOffIcon = ({ size = 16, style = {} }) => (
 );
 
 const { pluginFetch } = window.__HS_SDK__ || {};
-const VERSION = '1.0.42.2b';
+const VERSION = '1.0.42.3b';
 
 function formatRelative(iso, now) {
   if (!iso || !now) return null;
@@ -1374,8 +1374,8 @@ export default function TickTickList({ config = {}, style = {} }) {
                   </div>
                 )}
                 {isTask && (
-                  <div style={{ position: 'absolute', top: 8, left: 8, opacity: 0.75 }}>
-                    {isCompleted(note) ? <SquareCheckBigIcon size={18} /> : <SquareOffIcon size={18} />}
+                  <div style={{ position: 'absolute', top: 8, left: 8, opacity: 0.75, fontSize: `${Number(stickyFontSize) || 1.1}em` }}>
+                    {isCompleted(note) ? <SquareCheckBigIcon size="1em" /> : <SquareOffIcon size="1em" />}
                   </div>
                 )}
               </>
