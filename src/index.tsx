@@ -42,7 +42,7 @@ const SquareOffIcon = ({ size = 16, style = {} }) => (
 );
 
 const { pluginFetch } = window.__HS_SDK__ || {};
-const VERSION = '1.0.42.6b';
+const VERSION = '1.0.42.7b';
 
 function formatRelative(iso, now) {
   if (!iso || !now) return null;
@@ -335,7 +335,10 @@ function getAgendaLabel(iso) {
 }
 
 function formatTime(d) {
-  return d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', hour12: false });
+  const hh = String(d.getHours()).padStart(2, '0');
+  const mm = String(d.getMinutes()).padStart(2, '0');
+  const ss = String(d.getSeconds()).padStart(2, '0');
+  return `${hh}:${mm}:${ss}`;
 }
 
 function parseTagFilter(raw) {
@@ -781,6 +784,37 @@ export default function TickTickList({ config = {}, style = {} }) {
         if (allTasks.length === 0 && wantedIds.length) {
           throw new Error(`Note not found: ${wantedIds[0]}`);
         }
+      }
+
+      // When Include completed is on for sticky, pull completed tasks that match the note filter.
+      if (viewMode === 'sticky' && showCompleted && stickyTaskIds) {
+        try {
+          const auth = { header: { Authorization: 'Bearer {{api_token}}' } };
+          const res = await pluginFetch('ticktick', {
+            url: 'https://api.ticktick.com/open/v1/task/completed',
+            method: 'POST',
+            payload: JSON.stringify({
+              startDate: new Date(Date.now() - 90 * 86400000).toISOString(),
+              endDate: new Date(Date.now() + 86400000).toISOString(),
+            }),
+            headers: { 'Content-Type': 'application/json' },
+            secretInjections: auth,
+            cacheTtlMs: 0,
+          });
+          if (res.ok) {
+            const done = await res.json();
+            const rows = Array.isArray(done) ? done : (done && done.tasks) || [];
+            const seen = new Set(allTasks.map((t) => String(t.id || '').toLowerCase()));
+            rows.forEach((t) => {
+              if (!t || !t.id) return;
+              const id = String(t.id).toLowerCase();
+              if (seen.has(id)) return;
+              if (!noteMatches(t, stickyIdFilter)) return;
+              allTasks.push({ ...t, status: t.status != null ? t.status : 2 });
+              seen.add(id);
+            });
+          }
+        } catch {}
       }
 
       if (!showCompleted && viewMode !== 'timeline') {
@@ -1375,7 +1409,7 @@ export default function TickTickList({ config = {}, style = {} }) {
                 )}
                 {isTask && (
                   <div style={{ position: 'absolute', top: 8, left: 8, opacity: 0.75, fontSize: `${Number(stickyFontSize) || 1.1}em` }}>
-                    {isCompleted(note) ? <SquareCheckBigIcon size="1em" /> : <SquareOffIcon size="1em" />}
+                    {isCompleted(note) ? <SquareCheckBigIcon size="1.15em" /> : <SquareIcon size="1.15em" />}
                   </div>
                 )}
               </>
