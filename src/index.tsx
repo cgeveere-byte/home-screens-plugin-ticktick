@@ -42,7 +42,7 @@ const SquareOffIcon = ({ size = 16, style = {} }) => (
 );
 
 const { pluginFetch } = window.__HS_SDK__ || {};
-const VERSION = '1.0.42.10b';
+const VERSION = '1.0.42.11b';
 
 function formatRelative(iso, now) {
   if (!iso || !now) return null;
@@ -519,6 +519,7 @@ export default function TickTickList({ config = {}, style = {} }) {
   const [error, setError] = useState(null);
   const [loading, setLoading] = useState(false);
   const [lastSynced, setLastSynced] = useState(boot.synced ? new Date(boot.synced) : null);
+  const [completedDebug, setCompletedDebug] = useState('');
   const [now, setNow] = useState(new Date());
   const [timelineHeight, setTimelineHeight] = useState(0);
   const timelineRef = useRef(null);
@@ -869,6 +870,7 @@ export default function TickTickList({ config = {}, style = {} }) {
           if (res.ok) {
             const done = await res.json();
             const rows = Array.isArray(done) ? done : (done && Array.isArray(done.tasks) ? done.tasks : []);
+            setCompletedDebug(`done:${rows.length}`);
             const seen = new Set(allTasks.map((t) => String(t.id || '').toLowerCase()));
             const filterPids = (stickyTaskIds || '').split(',').map((s) => s.trim().toLowerCase()).filter((s) => /^[a-f0-9]{16,}$/i.test(s));
             rows.forEach((t) => {
@@ -881,6 +883,8 @@ export default function TickTickList({ config = {}, style = {} }) {
               allTasks.push({ ...t, status: 2 });
               seen.add(id);
             });
+          } else {
+            setCompletedDebug(`done-err:${res.status}`);
           }
         } catch {}
       }
@@ -1513,6 +1517,7 @@ export default function TickTickList({ config = {}, style = {} }) {
               ) : null;
             })()}
             {lastSynced && <span>Synced {formatTime(lastSynced)}</span>}
+            {completedDebug && <span>{completedDebug}</span>}
           </div>
         </div>
       ) : viewMode === 'timeline' ? (
