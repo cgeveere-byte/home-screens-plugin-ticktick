@@ -42,7 +42,7 @@ const SquareOffIcon = ({ size = 16, style = {} }) => (
 );
 
 const { pluginFetch } = window.__HS_SDK__ || {};
-const VERSION = '1.0.42.5b';
+const VERSION = '1.0.42.6b';
 
 function formatRelative(iso, now) {
   if (!iso || !now) return null;
@@ -660,10 +660,6 @@ export default function TickTickList({ config = {}, style = {} }) {
         }
       }
 
-      if (!showCompleted && viewMode !== 'timeline') {
-        allTasks = allTasks.filter((t) => !isCompleted(t));
-      }
-
       if (tagFilter && (tagFilterParsed.and.length > 0 || tagFilterParsed.not.length > 0)) {
         allTasks = allTasks.filter((t) => taskMatchesFilter(t, tagFilterParsed));
       }
@@ -785,6 +781,10 @@ export default function TickTickList({ config = {}, style = {} }) {
         if (allTasks.length === 0 && wantedIds.length) {
           throw new Error(`Note not found: ${wantedIds[0]}`);
         }
+      }
+
+      if (!showCompleted && viewMode !== 'timeline') {
+        allTasks = allTasks.filter((t) => !isCompleted(t));
       }
 
       if (hideOverdue && viewMode === 'list') {
