@@ -1,7 +1,7 @@
 {
   "id": "ticktick",
   "name": "TickTick",
-  "version": "1.0.42.25b",
+  "version": "1.0.43b",
   "description": "Show a TickTick list or project with empty checkboxes. Place multiple instances for different lists.",
   "author": "You",
   "license": "MIT",
@@ -39,6 +39,7 @@
     "stickyTextColor": "#1c1917",
     "stickyFontSize": 1.1,
     "stickyShowTitle": true,
+    "stickyRotatingPalette": false,
     "kanbanSort": "none",
     "kanbanSorts": "",
     "kanbanScrollSpeed": 0,
@@ -274,6 +275,13 @@
         "title": "Show checkboxes on timeline",
         "description": "Show a checkbox on timeline events. Completed events stay visible, greyed out, and checked. If this is off, completed events are still greyed out but not removed.",
         "default": false
+      },
+      "stickyRotatingPalette": {
+        "type": "boolean",
+        "title": "Rotating palette for sticky notes",
+        "description": "Each note gets a stable color from the same 7-color palette used by timeblocks. A COLOR tag still wins.",
+        "default": false,
+        "ui:showWhen": { "field": "viewMode", "equals": "sticky" }
       },
       "stickyDefaultDuration": {
         "type": "number",
