@@ -50,7 +50,7 @@ const RefreshCwIcon = ({ size = 12, style = {} }) => (
 );
 
 const { pluginFetch } = window.__HS_SDK__ || {};
-const VERSION = '1.0.52';
+const VERSION = '1.0.53';
 
 function colorFromNote(text) {
   const m = String(text || '').match(/COLOR:\\?\[\\?\[([^\]]+)\\?\]\\?\]|COLOR:\[([^\]]+)\]/i);
@@ -1327,9 +1327,9 @@ export default function TickTickList({ config = {}, style = {} }) {
           flexDirection: viewMode === 'kanban' ? 'column' : undefined,
           gap: viewMode === 'kanban' ? 2 : undefined,
         }}>
-          <span style={{ display: 'inline-flex', alignItems: 'flex-end', gap: 6 }}>
+          <span>
             {viewMode === 'kanban' && (
-              <span style={{ width: 15, height: 15, marginBottom: 6, border: `1.5px solid ${boxColor === 'transparent' ? 'currentColor' : boxColor}`, borderRadius: 3, opacity: overdue ? 0.5 : 0.85, flexShrink: 0, background: boxColor === 'transparent' ? 'transparent' : `${boxColor}22` }} />
+              <span style={{ display: 'inline-block', width: 15, height: 15, marginRight: 6, verticalAlign: 'baseline', position: 'relative', top: 2, border: `1.5px solid ${boxColor === 'transparent' ? 'currentColor' : boxColor}`, borderRadius: 3, opacity: overdue ? 0.5 : 0.85, background: boxColor === 'transparent' ? 'transparent' : `${boxColor}22` }} />
             )}
             {t.title || '(untitled)'}
           </span>
@@ -1342,11 +1342,9 @@ export default function TickTickList({ config = {}, style = {} }) {
           {Array.isArray(t._children) && t._children.length > 0 && (
             <div style={{ marginTop: 4, paddingLeft: 14, borderLeft: '2px solid rgba(255,255,255,0.12)', fontSize: viewMode === 'kanban' ? '0.85em' : undefined }}>
               {t._children.map((child) => (
-                <div key={child.id} style={{ display: 'flex', alignItems: 'flex-end', gap: 6, opacity: isCompleted(child) ? 0.5 : 0.9, marginTop: 3 }}>
-                  <span style={{ width: 11, height: 11, marginBottom: 4, border: '1.5px solid currentColor', borderRadius: 2, flexShrink: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 8 }}>
-                    {isCompleted(child) ? '✓' : ''}
-                  </span>
-                  <span style={{ flex: 1, minWidth: 0 }}>{child.title || '(untitled)'}</span>
+                <div key={child.id} style={{ opacity: isCompleted(child) ? 0.5 : 0.9, marginTop: 3 }}>
+                  <span style={{ display: 'inline-block', width: 11, height: 11, marginRight: 6, verticalAlign: 'baseline', position: 'relative', top: 1, border: '1.5px solid currentColor', borderRadius: 2 }} />
+                  <span>{child.title || '(untitled)'}</span>
                 </div>
               ))}
             </div>
