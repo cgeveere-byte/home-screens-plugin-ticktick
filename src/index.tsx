@@ -681,37 +681,46 @@ export default function TickTickList({ config = {}, style = {} }) {
             (Array.isArray(projects) ? projects : []).forEach((p) => { if (p && p.id) projIds.push(p.id); });
             if (!projIds.includes('inbox')) projIds.push('inbox');
           }
+          const start = fmt(new Date(Date.now() - 365 * 86400000));
+          const end = fmt(new Date(Date.now() + 86400000));
           const res = await pluginFetch('ticktick', {
             url: 'https://api.ticktick.com/open/v1/task/completed',
             method: 'POST',
-            payload: JSON.stringify({
-              projectIds: projIds,
-              startDate: fmt(new Date(Date.now() - 90 * 86400000)),
-              endDate: fmt(new Date(Date.now() + 86400000)),
-            }),
+            payload: JSON.stringify({ projectIds: projIds, startDate: start, endDate: end }),
             headers: { 'Content-Type': 'application/json' },
             secretInjections: auth,
             cacheTtlMs: 0,
           });
+          let rows = [];
           if (res.ok) {
             const done = await res.json();
-            const raw = JSON.stringify(done).slice(0, 80);
-            const rows = Array.isArray(done) ? done : (done && done.tasks) || [];
-            const seen = new Set(allTasks.map((t) => String(t.id || '').toLowerCase()));
-            let added = 0;
-            rows.forEach((t) => {
-              if (!t || !t.id) return;
-              const id = String(t.id).toLowerCase();
-              if (seen.has(id)) return;
-              allTasks.push({ ...t, status: 2 });
-              seen.add(id);
-              added++;
-            });
-            setCompletedDebug((p) => `${p} +${added}/${rows.length} ${raw}`);
-          } else {
-            const text = await res.text();
-            setCompletedDebug((p) => `${p} err:${res.status} ${text.slice(0, 40)}`);
+            rows = Array.isArray(done) ? done : (done && done.tasks) || [];
           }
+          if (rows.length === 0) {
+            const fRes = await pluginFetch('ticktick', {
+              url: 'https://api.ticktick.com/open/v1/task/filter',
+              method: 'POST',
+              payload: JSON.stringify({ projectIds: projIds, status: [2] }),
+              headers: { 'Content-Type': 'application/json' },
+              secretInjections: auth,
+              cacheTtlMs: 0,
+            });
+            if (fRes.ok) {
+              const filtered = await fRes.json();
+              rows = Array.isArray(filtered) ? filtered : (filtered && filtered.tasks) || [];
+            }
+          }
+          const seen = new Set(allTasks.map((t) => String(t.id || '').toLowerCase()));
+          let added = 0;
+          rows.forEach((t) => {
+            if (!t || !t.id) return;
+            const id = String(t.id).toLowerCase();
+            if (seen.has(id)) return;
+            allTasks.push({ ...t, status: 2 });
+            seen.add(id);
+            added++;
+          });
+          setCompletedDebug((p) => `${p} +${added}/${rows.length} pids:${projIds.length}`);
         } catch (e) {
           setCompletedDebug((p) => `${p} x`);
         }
