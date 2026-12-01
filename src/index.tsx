@@ -42,7 +42,7 @@ const SquareOffIcon = ({ size = 16, style = {} }) => (
 );
 
 const { pluginFetch } = window.__HS_SDK__ || {};
-const VERSION = '1.0.42.16b';
+const VERSION = '1.0.42.17b';
 
 function formatRelative(iso, now) {
   if (!iso || !now) return null;
@@ -695,6 +695,7 @@ export default function TickTickList({ config = {}, style = {} }) {
           });
           if (res.ok) {
             const done = await res.json();
+            const raw = JSON.stringify(done).slice(0, 80);
             const rows = Array.isArray(done) ? done : (done && done.tasks) || [];
             const seen = new Set(allTasks.map((t) => String(t.id || '').toLowerCase()));
             let added = 0;
@@ -706,9 +707,10 @@ export default function TickTickList({ config = {}, style = {} }) {
               seen.add(id);
               added++;
             });
-            setCompletedDebug((p) => `${p} +${added}/${rows.length}`);
+            setCompletedDebug((p) => `${p} +${added}/${rows.length} ${raw}`);
           } else {
-            setCompletedDebug((p) => `${p} err:${res.status}`);
+            const text = await res.text();
+            setCompletedDebug((p) => `${p} err:${res.status} ${text.slice(0, 40)}`);
           }
         } catch (e) {
           setCompletedDebug((p) => `${p} x`);
