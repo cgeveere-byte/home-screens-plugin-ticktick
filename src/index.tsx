@@ -41,7 +41,7 @@ const SquareOffIcon = ({ size = 16, style = {} }) => (
 );
 
 const { pluginFetch } = window.__HS_SDK__ || {};
-const VERSION = '1.0.44.1b';
+const VERSION = '1.0.45';
 
 function colorFromNote(text) {
   const m = String(text || '').match(/COLOR:\\?\[\\?\[([^\]]+)\\?\]\\?\]|COLOR:\[([^\]]+)\]/i);
@@ -1632,12 +1632,20 @@ export default function TickTickList({ config = {}, style = {} }) {
           </div>
           {stickyNotes.length > 1 && (() => {
             const note = stickyNotes[stickyIndex] || stickyNotes[0];
-            const duration = stickyDurationFor(note, stickyDurationMap, Number(stickyDefaultDuration) || 8) * 1000;
-            const elapsed = now.getTime() - stickyStarted;
-            const pct = Math.max(0, Math.min(100, (1 - elapsed / duration) * 100));
+            const duration = stickyDurationFor(note, stickyDurationMap, Number(stickyDefaultDuration) || 8);
             return (
               <div style={{ position: 'absolute', left: '15%', right: '15%', bottom: 22, height: 3, background: 'rgba(0,0,0,0.15)', borderRadius: 2, overflow: 'hidden' }}>
-                <div style={{ width: `${pct}%`, height: '100%', background: 'rgba(0,0,0,0.45)', transition: 'width 0.3s linear' }} />
+                <div
+                  key={stickyIndex}
+                  style={{
+                    width: '100%',
+                    height: '100%',
+                    background: 'rgba(0,0,0,0.45)',
+                    transformOrigin: 'left center',
+                    animation: `stickyBar ${duration}s linear forwards`,
+                  }}
+                />
+                <style>{`@keyframes stickyBar { from { transform: scaleX(1); } to { transform: scaleX(0); } }`}</style>
               </div>
             );
           })()}
