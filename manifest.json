@@ -1,7 +1,7 @@
 {
   "id": "ticktick",
   "name": "TickTick",
-  "version": "1.0.42b",
+  "version": "1.0.41.2b",
   "description": "Show a TickTick list or project with empty checkboxes. Place multiple instances for different lists.",
   "author": "You",
   "license": "MIT",
@@ -43,8 +43,6 @@
     "kanbanSorts": "",
     "kanbanScrollSpeed": 0,
     "kanbanScrollSpeeds": "",
-    "morningRoutineTime": "",
-    "morningRoutineName": "Morning routine",
     "timeJumpStart": "06:00",
     "timeJumpEnd": "12:00",
     "timeJumpAfter": "00:00"
@@ -167,20 +165,6 @@
         "default": "",
         "ui:widget": "textarea",
         "ui:showWhen": { "field": "viewMode", "equals": "kanban" }
-      },
-      "morningRoutineTime": {
-        "type": "string",
-        "title": "Morning routine time",
-        "description": "HH:MM. After 2am, if nothing is timeblocked before this time, a dashed placeholder appears on the timeline.",
-        "default": "",
-        "ui:showWhen": { "field": "viewMode", "equals": "timeline" }
-      },
-      "morningRoutineName": {
-        "type": "string",
-        "title": "Morning routine name",
-        "description": "Label for the morning routine placeholder.",
-        "default": "Morning routine",
-        "ui:showWhen": { "field": "viewMode", "equals": "timeline" }
       },
       "timeJumpStart": {
         "type": "string",
