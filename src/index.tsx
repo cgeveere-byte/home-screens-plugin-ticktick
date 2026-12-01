@@ -42,7 +42,7 @@ const SquareOffIcon = ({ size = 16, style = {} }) => (
 );
 
 const { pluginFetch } = window.__HS_SDK__ || {};
-const VERSION = '1.0.42.22b';
+const VERSION = '1.0.42.23b';
 
 function formatRelative(iso, now) {
   if (!iso || !now) return null;
@@ -435,10 +435,12 @@ function isOverdue(task) {
 }
 
 function isCompleted(task) {
-  // TickTick keeps completedTime even after a task is unchecked.
-  // Only status 2 (or 1) means currently completed.
   const s = Number(task && task.status);
   return s === 2 || s === 1;
+}
+
+function isAbandoned(task) {
+  return Number(task && task.status) === -1;
 }
 
 function sortTasks(list, mode) {
@@ -700,7 +702,7 @@ export default function TickTickList({ config = {}, style = {} }) {
             const fRes = await pluginFetch('ticktick', {
               url: 'https://api.ticktick.com/open/v1/task/filter',
               method: 'POST',
-              payload: JSON.stringify({ projectIds: projIds, status: [2] }),
+              payload: JSON.stringify({ projectIds: projIds, status: [-1, 2] }),
               headers: { 'Content-Type': 'application/json' },
               secretInjections: auth,
               cacheTtlMs: 0,
@@ -1549,7 +1551,7 @@ export default function TickTickList({ config = {}, style = {} }) {
                 )}
                 {isTask && (
                   <div style={{ position: 'absolute', top: 8, left: 8, opacity: 0.75, fontSize: `${Number(stickyFontSize) || 1.1}em` }}>
-                    {isCompleted(note) ? <SquareCheckBigIcon size="1.15em" /> : <SquareIcon size="1.15em" />}
+                    {isAbandoned(note) ? <SquareOffIcon size="1.15em" /> : isCompleted(note) ? <SquareCheckBigIcon size="1.15em" /> : <SquareIcon size="1.15em" />}
                   </div>
                 )}
               </>
