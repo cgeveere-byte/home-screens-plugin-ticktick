@@ -1511,7 +1511,7 @@ export default function TickTickList({ config = {}, style = {} }) {
                   </div>
                 )}
                 {hasBody && (
-                  <div style={{ display: 'flex', alignItems: 'flex-start', gap: 6, width: '100%' }}>
+                  <div style={{ display: 'flex', alignItems: 'flex-start', gap: 6, width: '100%', opacity: 0.75 }}>
                     <StickyNoteIcon size={14} style={{ opacity: 0.5, flexShrink: 0, marginTop: 2 }} />
                     <div style={{ flex: 1, minWidth: 0 }}>
                 {blocks.map((block, i) => {
@@ -1548,7 +1548,7 @@ export default function TickTickList({ config = {}, style = {} }) {
                   </div>
                 )}
                 {isTask && (
-                  <div style={{ position: 'absolute', top: 8, left: 8, color: stickyTextColor || '#1c1917', fontSize: `${Number(stickyFontSize) || 1.1}em` }}>
+                  <div style={{ position: 'absolute', top: 8, left: 8, opacity: 0.75, fontSize: `${Number(stickyFontSize) || 1.1}em` }}>
                     {isCompleted(note) ? <SquareCheckBigIcon size="1.15em" /> : <SquareIcon size="1.15em" />}
                   </div>
                 )}
