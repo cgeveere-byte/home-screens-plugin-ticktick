@@ -42,7 +42,7 @@ const SquareOffIcon = ({ size = 16, style = {} }) => (
 );
 
 const { pluginFetch } = window.__HS_SDK__ || {};
-const VERSION = '1.0.42.14b';
+const VERSION = '1.0.42.15b';
 
 function formatRelative(iso, now) {
   if (!iso || !now) return null;
@@ -1523,7 +1523,7 @@ export default function TickTickList({ config = {}, style = {} }) {
               ) : null;
             })()}
             {lastSynced && <span>Synced {formatTime(lastSynced)}</span>}
-            <span style={{ background: 'rgba(0,0,0,0.3)', padding: '0 4px' }}>{completedDebug || 'NO-DBG'}</span>
+            <span style={{ background: 'rgba(0,0,0,0.3)', padding: '0 4px', pointerEvents: 'auto', userSelect: 'text', WebkitUserSelect: 'text' }}>{completedDebug || 'NO-DBG'}</span>
           </div>
         </div>
       ) : viewMode === 'timeline' ? (
