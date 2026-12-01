@@ -969,6 +969,10 @@ export default function TickTickList({ config = {}, style = {} }) {
   }, [dataKey, maxItems]);
 
   useEffect(() => {
+    setCompletedDebug(`vm:${viewMode} ids:${String(stickyTaskIds || '').slice(0, 12)} sc:${showCompleted ? 1 : 0}`);
+  }, [viewMode, stickyTaskIds, showCompleted]);
+
+  useEffect(() => {
     const t = setInterval(() => setNow(new Date()), 1000);
     return () => clearInterval(t);
   }, []);
