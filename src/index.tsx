@@ -40,8 +40,17 @@ const SquareOffIcon = ({ size = 16, style = {} }) => (
   </svg>
 );
 
+const RefreshCwIcon = ({ size = 12, style = {} }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0, ...style }}>
+    <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" />
+    <path d="M21 3v5h-5" />
+    <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" />
+    <path d="M8 16H3v5" />
+  </svg>
+);
+
 const { pluginFetch } = window.__HS_SDK__ || {};
-const VERSION = '1.0.45';
+const VERSION = '1.0.46';
 
 function colorFromNote(text) {
   const m = String(text || '').match(/COLOR:\\?\[\\?\[([^\]]+)\\?\]\\?\]|COLOR:\[([^\]]+)\]/i);
@@ -1606,7 +1615,7 @@ export default function TickTickList({ config = {}, style = {} }) {
               right: 10,
               bottom: 4,
               display: 'flex',
-              alignItems: 'baseline',
+              alignItems: 'center',
               justifyContent: 'space-between',
               gap: 8,
               fontSize: 10,
@@ -1628,7 +1637,12 @@ export default function TickTickList({ config = {}, style = {} }) {
                 </span>
               ) : null;
             })()}
-            {lastSynced && <span>Synced {formatTime(lastSynced)}</span>}
+            {lastSynced && (
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3 }}>
+                <RefreshCwIcon size={11} />
+                {formatTime(lastSynced)}
+              </span>
+            )}
           </div>
           {stickyNotes.length > 1 && (() => {
             const note = stickyNotes[stickyIndex] || stickyNotes[0];
@@ -1976,7 +1990,7 @@ export default function TickTickList({ config = {}, style = {} }) {
       <div
         style={{
           display: 'flex',
-          alignItems: 'baseline',
+          alignItems: 'center',
           justifyContent: 'space-between',
           gap: 12,
           marginTop: 4,
@@ -1988,7 +2002,12 @@ export default function TickTickList({ config = {}, style = {} }) {
         }}
       >
         <span>v{VERSION}</span>
-        {lastSynced && <span>Synced {formatTime(lastSynced)}</span>}
+        {lastSynced && (
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3 }}>
+            <RefreshCwIcon size={11} />
+            {formatTime(lastSynced)}
+          </span>
+        )}
       </div>
       )}
     </div>
