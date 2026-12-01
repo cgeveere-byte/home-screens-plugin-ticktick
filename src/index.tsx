@@ -42,7 +42,7 @@ const SquareOffIcon = ({ size = 16, style = {} }) => (
 );
 
 const { pluginFetch } = window.__HS_SDK__ || {};
-const VERSION = '1.0.42.11b';
+const VERSION = '1.0.42.12b';
 
 function formatRelative(iso, now) {
   if (!iso || !now) return null;
@@ -669,6 +669,7 @@ export default function TickTickList({ config = {}, style = {} }) {
       }
 
       if (viewMode === 'sticky' && stickyTaskIds) {
+        setCompletedDebug(showCompleted ? 'sc:1' : 'sc:0');
         const wantedIds = [];
         const pairs = [];
         const projectIdsFromFilter = [];
