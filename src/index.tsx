@@ -50,7 +50,7 @@ const RefreshCwIcon = ({ size = 12, style = {} }) => (
 );
 
 const { pluginFetch } = window.__HS_SDK__ || {};
-const VERSION = '1.0.53';
+const VERSION = '1.0.54';
 
 function colorFromNote(text) {
   const m = String(text || '').match(/COLOR:\\?\[\\?\[([^\]]+)\\?\]\\?\]|COLOR:\[([^\]]+)\]/i);
@@ -1450,13 +1450,19 @@ export default function TickTickList({ config = {}, style = {} }) {
     const windowStartT = new Date(today.getTime() + startMin * 60000);
     const windowEndT = new Date(today.getTime() + endMin * 60000);
 
-    const hasEarly = timedTasks.some((t) => {
+    const todayTasks = tasks.filter((t) => {
+      if (!t.startDate) return false;
+      const s = new Date(t.startDate);
+      return s >= today && s < new Date(today.getTime() + 86400000);
+    });
+
+    const hasEarly = todayTasks.some((t) => {
       const s = new Date(t.startDate);
       return s >= after && s < windowStartT;
     });
     if (hasEarly) return null;
 
-    const first = timedTasks
+    const first = todayTasks
       .map((t) => ({ t, s: new Date(t.startDate) }))
       .filter(({ s }) => s >= windowStartT && s < windowEndT)
       .sort((a, b) => a.s - b.s)[0];
