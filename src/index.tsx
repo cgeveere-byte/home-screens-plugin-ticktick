@@ -42,7 +42,7 @@ const SquareOffIcon = ({ size = 16, style = {} }) => (
 );
 
 const { pluginFetch } = window.__HS_SDK__ || {};
-const VERSION = '1.0.42.9b';
+const VERSION = '1.0.42.10b';
 
 function formatRelative(iso, now) {
   if (!iso || !now) return null;
@@ -714,8 +714,8 @@ export default function TickTickList({ config = {}, style = {} }) {
                 method: 'POST',
                 payload: JSON.stringify({
                   projectIds: [pid],
-                  startDate: new Date(Date.now() - 90 * 86400000).toISOString(),
-                  endDate: new Date(Date.now() + 86400000).toISOString(),
+                  startDate: new Date(Date.now() - 90 * 86400000).toISOString().replace(/\.\d{3}Z$/, '+0000'),
+                  endDate: new Date(Date.now() + 86400000).toISOString().replace(/\.\d{3}Z$/, '+0000'),
                 }),
                 headers: { 'Content-Type': 'application/json' },
                 secretInjections: auth,
@@ -853,13 +853,14 @@ export default function TickTickList({ config = {}, style = {} }) {
           const projects = projRes.ok ? (await projRes.json()) || [] : [];
           const projectIds = (Array.isArray(projects) ? projects : []).map((p) => p.id).filter(Boolean);
           if (!projectIds.includes('inbox')) projectIds.push('inbox');
+          const fmt = (d) => d.toISOString().replace(/\.\d{3}Z$/, '+0000');
           const res = await pluginFetch('ticktick', {
             url: 'https://api.ticktick.com/open/v1/task/completed',
             method: 'POST',
             payload: JSON.stringify({
               projectIds,
-              startDate: new Date(Date.now() - 90 * 86400000).toISOString(),
-              endDate: new Date(Date.now() + 86400000).toISOString(),
+              startDate: fmt(new Date(Date.now() - 90 * 86400000)),
+              endDate: fmt(new Date(Date.now() + 86400000)),
             }),
             headers: { 'Content-Type': 'application/json' },
             secretInjections: auth,
@@ -869,11 +870,14 @@ export default function TickTickList({ config = {}, style = {} }) {
             const done = await res.json();
             const rows = Array.isArray(done) ? done : (done && Array.isArray(done.tasks) ? done.tasks : []);
             const seen = new Set(allTasks.map((t) => String(t.id || '').toLowerCase()));
+            const filterPids = (stickyTaskIds || '').split(',').map((s) => s.trim().toLowerCase()).filter((s) => /^[a-f0-9]{16,}$/i.test(s));
             rows.forEach((t) => {
               if (!t || !t.id) return;
               const id = String(t.id).toLowerCase();
               if (seen.has(id)) return;
-              if (!noteMatches(t, stickyIdFilter)) return;
+              const pid = String(t.projectId || '').toLowerCase();
+              if (filterPids.length && !filterPids.includes(pid)) return;
+              if (!filterPids.length && !noteMatches(t, stickyIdFilter)) return;
               allTasks.push({ ...t, status: 2 });
               seen.add(id);
             });
