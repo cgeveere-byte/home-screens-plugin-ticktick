@@ -42,7 +42,7 @@ const SquareOffIcon = ({ size = 16, style = {} }) => (
 );
 
 const { pluginFetch } = window.__HS_SDK__ || {};
-const VERSION = '1.0.42.3b';
+const VERSION = '1.0.42.4b';
 
 function formatRelative(iso, now) {
   if (!iso || !now) return null;
