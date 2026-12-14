@@ -50,7 +50,7 @@ const RefreshCwIcon = ({ size = 12, style = {} }) => (
 );
 
 const { pluginFetch } = window.__HS_SDK__ || {};
-const VERSION = '1.0.55';
+const VERSION = '1.0.56';
 
 function colorFromNote(text) {
   const m = String(text || '').match(/COLOR:\\?\[\\?\[([^\]]+)\\?\]\\?\]|COLOR:\[([^\]]+)\]/i);
@@ -522,6 +522,7 @@ export default function TickTickList({ config = {}, style = {} }) {
     stickyTextColor = '#1c1917',
     stickyFontSize = 1.1,
     stickyShowTitle = true,
+    stickyAlign = 'middle',
     stickyRotatingPalette = false,
     kanbanSort = 'none',
     kanbanSorts = '',
@@ -1493,11 +1494,11 @@ export default function TickTickList({ config = {}, style = {} }) {
             background: noteColor,
             color: stickyTextColor || '#1c1917',
             borderRadius: 8,
-            padding: '16px 18px',
+            padding: stickyAlign === 'bottom' ? '16px 18px 36px' : stickyAlign === 'top' ? '28px 18px 36px' : '16px 18px',
             display: 'flex',
             flexDirection: 'column',
             alignItems: 'center',
-            justifyContent: 'center',
+            justifyContent: stickyAlign === 'top' ? 'flex-start' : stickyAlign === 'bottom' ? 'flex-end' : 'center',
             textAlign: 'center',
             fontSize: `${Number(stickyFontSize) || 1.1}em`,
             fontWeight: 500,
