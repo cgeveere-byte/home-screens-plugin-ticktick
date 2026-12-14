@@ -1,7 +1,7 @@
 {
   "id": "ticktick",
   "name": "TickTick",
-  "version": "1.0.56",
+  "version": "1.0.57",
   "description": "Show a TickTick list or project with empty checkboxes. Place multiple instances for different lists.",
   "author": "You",
   "license": "MIT",
@@ -40,6 +40,7 @@
     "stickyFontSize": 1.1,
     "stickyShowTitle": true,
     "stickyAlign": "middle",
+    "stickyJustify": "center",
     "stickyRotatingPalette": false,
     "kanbanSort": "none",
     "kanbanSorts": "",
@@ -306,9 +307,17 @@
       "stickyAlign": {
         "type": "string",
         "title": "Sticky: vertical align",
-        "description": "Where the note content sits, still horizontally centered.",
+        "description": "Where the note content sits.",
         "enum": ["top", "middle", "bottom"],
         "default": "middle",
+        "ui:showWhen": { "field": "viewMode", "equals": "sticky" }
+      },
+      "stickyJustify": {
+        "type": "string",
+        "title": "Sticky: horizontal align",
+        "description": "Left, center, or right justified.",
+        "enum": ["left", "center", "right"],
+        "default": "center",
         "ui:showWhen": { "field": "viewMode", "equals": "sticky" }
       }
     }

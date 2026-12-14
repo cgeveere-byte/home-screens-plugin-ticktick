@@ -50,7 +50,7 @@ const RefreshCwIcon = ({ size = 12, style = {} }) => (
 );
 
 const { pluginFetch } = window.__HS_SDK__ || {};
-const VERSION = '1.0.56';
+const VERSION = '1.0.57';
 
 function colorFromNote(text) {
   const m = String(text || '').match(/COLOR:\\?\[\\?\[([^\]]+)\\?\]\\?\]|COLOR:\[([^\]]+)\]/i);
@@ -523,6 +523,7 @@ export default function TickTickList({ config = {}, style = {} }) {
     stickyFontSize = 1.1,
     stickyShowTitle = true,
     stickyAlign = 'middle',
+    stickyJustify = 'center',
     stickyRotatingPalette = false,
     kanbanSort = 'none',
     kanbanSorts = '',
@@ -1497,9 +1498,9 @@ export default function TickTickList({ config = {}, style = {} }) {
             padding: stickyAlign === 'bottom' ? '16px 18px 36px' : stickyAlign === 'top' ? '28px 18px 36px' : '16px 18px',
             display: 'flex',
             flexDirection: 'column',
-            alignItems: 'center',
+            alignItems: stickyJustify === 'left' ? 'flex-start' : stickyJustify === 'right' ? 'flex-end' : 'center',
             justifyContent: stickyAlign === 'top' ? 'flex-start' : stickyAlign === 'bottom' ? 'flex-end' : 'center',
-            textAlign: 'center',
+            textAlign: stickyJustify === 'left' ? 'left' : stickyJustify === 'right' ? 'right' : 'center',
             fontSize: `${Number(stickyFontSize) || 1.1}em`,
             fontWeight: 500,
             lineHeight: 1.35,
@@ -1526,12 +1527,12 @@ export default function TickTickList({ config = {}, style = {} }) {
             return (
               <>
                 {stickyShowTitle && (
-                  <div style={{ fontWeight: 700, fontSize: '1.15em', marginBottom: hasBody ? 8 : 0, display: 'inline-flex', alignItems: 'center', gap: 6, opacity: 0.75 }}>
+                  <div style={{ fontWeight: 700, fontSize: '1.15em', marginBottom: hasBody ? 8 : 0, width: '100%', textAlign: stickyJustify === 'left' ? 'left' : stickyJustify === 'right' ? 'right' : 'center', opacity: 0.75 }}>
                     {note.title || '(untitled)'}
                   </div>
                 )}
                 {hasBody && (
-                  <div style={{ display: 'flex', alignItems: 'flex-start', gap: 6, width: '100%', opacity: 0.75 }}>
+                  <div style={{ display: 'flex', flexDirection: stickyJustify === 'right' ? 'row-reverse' : 'row', alignItems: 'flex-start', gap: 6, width: '100%', opacity: 0.75, textAlign: stickyJustify === 'left' ? 'left' : stickyJustify === 'right' ? 'right' : 'center' }}>
                     <StickyNoteIcon size={14} style={{ opacity: 0.5, flexShrink: 0, marginTop: 2 }} />
                     <div style={{ flex: 1, minWidth: 0 }}>
                 {blocks.map((block, i) => {
