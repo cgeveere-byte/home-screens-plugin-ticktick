@@ -512,6 +512,7 @@ export default function TickTickList({ config = {}, style = {} }) {
     titleFontSize = 0,
     hourLabelFontSize = 11,
     currentTimeBadgeFontSize = 10,
+    showCurrentTimeSeconds = true,
     timelineGutterWidth = 0,
     useRotatingPalette = false,
     showTimelineCheckboxes = false,
@@ -1838,7 +1839,7 @@ export default function TickTickList({ config = {}, style = {} }) {
                     whiteSpace: 'nowrap',
                   }}
                 >
-                  {formatTime(now)}
+                  {showCurrentTimeSeconds ? formatTime(now) : formatTime(now).slice(0, 5)}
                 </div>
               </div>
             </div>
