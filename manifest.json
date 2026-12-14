@@ -1,7 +1,7 @@
 {
   "id": "ticktick",
   "name": "TickTick",
-  "version": "1.0.57",
+  "version": "1.0.58",
   "description": "Show a TickTick list or project with empty checkboxes. Place multiple instances for different lists.",
   "author": "You",
   "license": "MIT",
@@ -321,5 +321,17 @@
         "ui:showWhen": { "field": "viewMode", "equals": "sticky" }
       }
     }
+  },
+  "defaultStyle": {
+    "borderRadius": 12,
+    "padding": 16,
+    "borderWidth": 1,
+    "borderColor": "rgba(255, 255, 255, 0.15)",
+    "backgroundColor": "rgba(0, 0, 0, 0.4)",
+    "backdropBlur": 12,
+    "shadowSize": 8,
+    "textColor": "#ffffff",
+    "fontSize": 12,
+    "fontFamily": "inter"
   }
 }
