@@ -50,7 +50,7 @@ const RefreshCwIcon = ({ size = 12, style = {} }) => (
 );
 
 const { pluginFetch } = window.__HS_SDK__ || {};
-const VERSION = '1.0.60';
+const VERSION = '1.0.61';
 
 function colorFromNote(text) {
   const m = String(text || '').match(/COLOR:\\?\[\\?\[([^\]]+)\\?\]\\?\]|COLOR:\[([^\]]+)\]/i);
@@ -87,12 +87,19 @@ function formatRelative(iso, now) {
 function formatLiveCountdown(iso, now) {
   if (!iso || !now) return null;
   const target = new Date(iso);
+  if (Number.isNaN(target.getTime())) return null;
   const diff = target.getTime() - now.getTime();
-  if (diff <= 0) return null;
-  const h = Math.floor(diff / 3600000);
-  const m = Math.floor((diff % 3600000) / 60000);
-  const s = Math.floor((diff % 60000) / 1000);
-  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+  const abs = Math.abs(diff);
+  if (diff < 0 && abs > 12 * 3600000) return null;
+  if (diff > 0 && target.toDateString() !== now.toDateString()) return null;
+  const h = Math.floor(abs / 3600000);
+  const m = Math.floor((abs % 3600000) / 60000);
+  const s = Math.floor((abs % 60000) / 1000);
+  const parts = [];
+  if (h >= 1) parts.push(`${h}h`);
+  if (m >= 1) parts.push(`${m}m`);
+  parts.push(`${s}s`);
+  return parts.join(' ');
 }
 
 function formatModified(isoOrMs) {
@@ -1262,8 +1269,7 @@ export default function TickTickList({ config = {}, style = {} }) {
     const dueIso = t.dueDate || t.startDate;
     const due = showDue ? formatDate(dueIso) : null;
     const relative = showDue ? formatRelative(dueIso, now) : null;
-    const sameDay = relative === 'Today';
-    const live = sameDay ? formatLiveCountdown(t.startDate || t.dueDate, now) : null;
+    const live = formatLiveCountdown(t.startDate || t.dueDate, now);
     const prio = t.priority || 0;
     const boxColor = priorityColor(prio);
 
@@ -1384,7 +1390,7 @@ export default function TickTickList({ config = {}, style = {} }) {
             </div>
           )}
         </span>
-        {countdown && (
+        {countdown && !live && (
           <span style={{ opacity: overdue ? 0.4 : 0.75, fontSize: '0.8em', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>{countdown}</span>
         )}
         {timeLabel && (
