@@ -50,7 +50,7 @@ const RefreshCwIcon = ({ size = 12, style = {} }) => (
 );
 
 const { pluginFetch } = window.__HS_SDK__ || {};
-const VERSION = '1.0.59';
+const VERSION = '1.0.60';
 
 function colorFromNote(text) {
   const m = String(text || '').match(/COLOR:\\?\[\\?\[([^\]]+)\\?\]\\?\]|COLOR:\[([^\]]+)\]/i);
@@ -442,6 +442,22 @@ function getMinutesSinceMidnight(d) {
   return d.getHours() * 60 + d.getMinutes();
 }
 
+function overdueDays(task, now) {
+  const due = task.dueDate || task.startDate;
+  if (!due) return -1;
+  try {
+    const dueDate = new Date(due);
+    if (Number.isNaN(dueDate.getTime()) || dueDate.getTime() >= now.getTime()) return -1;
+    const today = new Date(now);
+    today.setHours(0, 0, 0, 0);
+    const dateOnly = new Date(dueDate);
+    dateOnly.setHours(0, 0, 0, 0);
+    return Math.max(0, Math.round((today.getTime() - dateOnly.getTime()) / 86400000));
+  } catch {
+    return -1;
+  }
+}
+
 function isOverdue(task) {
   const due = task.dueDate || task.startDate;
   if (!due) return false;
@@ -500,6 +516,7 @@ export default function TickTickList({ config = {}, style = {} }) {
     showCompleted = false,
     hideOverdue = false,
     greyOutOverdueAgenda = false,
+    agendaHideOverdueDays = 0,
     viewMode = 'list',
     tagFilter = '',
     showPriority = true,
@@ -1229,7 +1246,12 @@ export default function TickTickList({ config = {}, style = {} }) {
   });
 
   const agendaGroups = {};
+  const agendaCutoff = Math.max(0, Number(agendaHideOverdueDays) || 0);
   tasks.forEach((t) => {
+    if (viewMode === 'agenda') {
+      const days = overdueDays(t, now);
+      if (days > agendaCutoff) return;
+    }
     const key = getAgendaLabel(t.dueDate || t.startDate);
     if (!agendaGroups[key]) agendaGroups[key] = [];
     agendaGroups[key].push(t);

@@ -1,7 +1,7 @@
 {
   "id": "ticktick",
   "name": "TickTick",
-  "version": "1.0.59",
+  "version": "1.0.60",
   "description": "Show a TickTick list or project with empty checkboxes. Place multiple instances for different lists.",
   "author": "You",
   "license": "MIT",
@@ -17,6 +17,7 @@
     "showCompleted": false,
     "hideOverdue": false,
     "greyOutOverdueAgenda": false,
+    "agendaHideOverdueDays": 0,
     "viewMode": "list",
     "tagFilter": "",
     "showPriority": true,
@@ -188,6 +189,15 @@
         "title": "Grey out overdue (agenda view)",
         "description": "In agenda view, grey out tasks past their due date. Completed tasks still disappear.",
         "default": false
+      },
+      "agendaHideOverdueDays": {
+        "type": "integer",
+        "title": "Agenda: hide overdue after (days)",
+        "description": "0 hides every task due before today. 1 hides anything more than 1 day overdue. A task due earlier today still shows.",
+        "default": 0,
+        "minimum": 0,
+        "maximum": 365,
+        "ui:showWhen": { "field": "viewMode", "equals": "agenda" }
       },
       "showPriority": {
         "type": "boolean",
