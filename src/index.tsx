@@ -50,7 +50,7 @@ const RefreshCwIcon = ({ size = 12, style = {} }) => (
 );
 
 const { pluginFetch } = window.__HS_SDK__ || {};
-const VERSION = '1.0.61';
+const VERSION = '1.0.62';
 
 function colorFromNote(text) {
   const m = String(text || '').match(/COLOR:\\?\[\\?\[([^\]]+)\\?\]\\?\]|COLOR:\[([^\]]+)\]/i);
@@ -514,7 +514,7 @@ function buildQrUrl(projectId, tagFilter, idList) {
   return null;
 }
 
-export default function TickTickList({ config = {}, style = {} }) {
+function TickTickList({ config = {}, style = {} }) {
   const {
     projectId = '',
     title = 'Tasks',
@@ -1974,3 +1974,17 @@ export default function TickTickList({ config = {}, style = {} }) {
     </div>
   );
 }
+
+export default function TickTickListPrivacyGate(props: any) {
+  const keep = props?.config?.excludeFromPrivacy === true;
+  return (
+    <div
+      data-plugin-version={VERSION}
+      style={{ display: 'contents' }}
+      {...(keep ? { 'data-hs-privacy-keep': '' } : {})}
+    >
+      <TickTickList {...props} />
+    </div>
+  );
+}
+

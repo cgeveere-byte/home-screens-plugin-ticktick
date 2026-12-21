@@ -1,7 +1,7 @@
 {
   "id": "ticktick",
   "name": "TickTick",
-  "version": "1.0.61",
+  "version": "1.0.62",
   "description": "Show a TickTick list or project with empty checkboxes. Place multiple instances for different lists.",
   "author": "You",
   "license": "MIT",
@@ -47,7 +47,8 @@
     "kanbanSort": "none",
     "kanbanSorts": "",
     "kanbanScrollSpeed": 0,
-    "kanbanScrollSpeeds": ""
+    "kanbanScrollSpeeds": "",
+    "excludeFromPrivacy": false
   },
   "defaultSize": {
     "w": 360,
@@ -139,9 +140,18 @@
         "type": "string",
         "title": "Kanban sort",
         "description": "Default sort for every column: none, alpha, created, priority, due.",
-        "enum": ["none", "alpha", "created", "priority", "due"],
+        "enum": [
+          "none",
+          "alpha",
+          "created",
+          "priority",
+          "due"
+        ],
         "default": "none",
-        "ui:showWhen": { "field": "viewMode", "equals": "kanban" }
+        "ui:showWhen": {
+          "field": "viewMode",
+          "equals": "kanban"
+        }
       },
       "kanbanSorts": {
         "type": "string",
@@ -149,7 +159,10 @@
         "description": "One per line: Column Name: mode. Overrides the default. Modes: alpha, created, priority, due.",
         "default": "",
         "ui:widget": "textarea",
-        "ui:showWhen": { "field": "viewMode", "equals": "kanban" }
+        "ui:showWhen": {
+          "field": "viewMode",
+          "equals": "kanban"
+        }
       },
       "kanbanScrollSpeed": {
         "type": "number",
@@ -158,7 +171,10 @@
         "default": 0,
         "minimum": 0,
         "maximum": 200,
-        "ui:showWhen": { "field": "viewMode", "equals": "kanban" }
+        "ui:showWhen": {
+          "field": "viewMode",
+          "equals": "kanban"
+        }
       },
       "kanbanScrollSpeeds": {
         "type": "string",
@@ -166,7 +182,10 @@
         "description": "One per line: Column Name: speed. Overrides the default for that column. 0 leaves it still.",
         "default": "",
         "ui:widget": "textarea",
-        "ui:showWhen": { "field": "viewMode", "equals": "kanban" }
+        "ui:showWhen": {
+          "field": "viewMode",
+          "equals": "kanban"
+        }
       },
       "showDue": {
         "type": "boolean",
@@ -197,7 +216,10 @@
         "default": 0,
         "minimum": 0,
         "maximum": 365,
-        "ui:showWhen": { "field": "viewMode", "equals": "agenda" }
+        "ui:showWhen": {
+          "field": "viewMode",
+          "equals": "agenda"
+        }
       },
       "showPriority": {
         "type": "boolean",
@@ -276,7 +298,10 @@
         "title": "Rotating palette for sticky notes",
         "description": "Each note gets a stable color from the same 7-color palette used by timeblocks. A COLOR tag still wins.",
         "default": false,
-        "ui:showWhen": { "field": "viewMode", "equals": "sticky" }
+        "ui:showWhen": {
+          "field": "viewMode",
+          "equals": "sticky"
+        }
       },
       "stickyDefaultDuration": {
         "type": "number",
@@ -325,17 +350,39 @@
         "type": "string",
         "title": "Sticky: vertical align",
         "description": "Where the note content sits.",
-        "enum": ["top", "middle", "bottom"],
+        "enum": [
+          "top",
+          "middle",
+          "bottom"
+        ],
         "default": "middle",
-        "ui:showWhen": { "field": "viewMode", "equals": "sticky" }
+        "ui:showWhen": {
+          "field": "viewMode",
+          "equals": "sticky"
+        }
       },
       "stickyJustify": {
         "type": "string",
         "title": "Sticky: horizontal align",
         "description": "Left, center, or right justified.",
-        "enum": ["left", "center", "right"],
+        "enum": [
+          "left",
+          "center",
+          "right"
+        ],
         "default": "center",
-        "ui:showWhen": { "field": "viewMode", "equals": "sticky" }
+        "ui:showWhen": {
+          "field": "viewMode",
+          "equals": "sticky"
+        }
+      },
+      "excludeFromPrivacy": {
+        "type": "boolean",
+        "title": "Exclude from text privacy",
+        "description": "Keep this module's text visible when Text Privacy is hiding the display.",
+        "default": false,
+        "ui:widget": "toggle",
+        "ui:group": "Privacy"
       }
     }
   },
