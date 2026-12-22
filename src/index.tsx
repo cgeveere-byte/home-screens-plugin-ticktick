@@ -50,7 +50,7 @@ const RefreshCwIcon = ({ size = 12, style = {} }) => (
 );
 
 const { pluginFetch } = window.__HS_SDK__ || {};
-const VERSION = '1.0.62';
+const VERSION = '1.0.63';
 
 function colorFromNote(text) {
   const m = String(text || '').match(/COLOR:\\?\[\\?\[([^\]]+)\\?\]\\?\]|COLOR:\[([^\]]+)\]/i);
@@ -1672,6 +1672,7 @@ function TickTickList({ config = {}, style = {} }) {
           )}
           <div
             ref={timelineRef}
+            data-hs-timeline=""
             style={{
               flex: 1,
               overflow: 'hidden',
@@ -1701,6 +1702,7 @@ function TickTickList({ config = {}, style = {} }) {
                   lines.push(
                     <div
                       key={h}
+                      data-hs-privacy-keep=""
                       style={{
                         position: 'absolute',
                         top,
@@ -1825,13 +1827,13 @@ function TickTickList({ config = {}, style = {} }) {
                         {titleText}
                       </div>
                       {timeOnSameLine && (
-                        <div style={{ marginLeft: 'auto', opacity: 0.75, fontSize: '0.85em', whiteSpace: 'nowrap', flexShrink: 0 }}>
+                        <div data-hs-privacy-keep="" style={{ marginLeft: 'auto', opacity: 0.75, fontSize: '0.85em', whiteSpace: 'nowrap', flexShrink: 0 }}>
                           {timeStr}
                         </div>
                       )}
                     </div>
                     {!timeOnSameLine && (
-                      <div style={{ alignSelf: 'flex-end', opacity: 0.75, fontSize: '0.85em', whiteSpace: 'nowrap', marginTop: 1 }}>
+                      <div data-hs-privacy-keep="" style={{ alignSelf: 'flex-end', opacity: 0.75, fontSize: '0.85em', whiteSpace: 'nowrap', marginTop: 1 }}>
                         {timeStr}
                       </div>
                     )}
@@ -1854,6 +1856,7 @@ function TickTickList({ config = {}, style = {} }) {
                 }}
               >
                 <div
+                  data-hs-privacy-keep=""
                   style={{
                     position: 'absolute',
                     left: 2,
